@@ -1,0 +1,56 @@
+import pytest
+
+from app import config
+
+
+def test_example_loads(cfg):
+    assert cfg.discord.min_bid_score == 80
+    assert len(cfg.sources.freelancer.queries) == 10
+    assert cfg.max_age_seconds("freelancer") == 6 * 3600
+    assert cfg.max_age_seconds("paste") == 72 * 3600
+
+
+def test_save_then_load_is_identical(cfg):
+    cfg.filters.keywords = ['we"ird\\', "café", "sql"]
+    cfg.sources.reddit.subs = ["forhire"]
+    config.save(cfg)
+    assert config.load() == cfg
+
+
+@pytest.mark.parametrize("change, name", [
+    (lambda c: setattr(c.dm, "phone", "000-000-0000"), "dm.phone"),
+    (lambda c: setattr(c.dm, "phone", "000–000 0000"), "dm.phone"),
+    (lambda c: setattr(c.scan, "interval_minutes", 5), "interval_minutes"),
+    (lambda c: setattr(c.scan, "timezone", "Mars/Base"), "timezone"),
+    (lambda c: setattr(c.filters, "keywords", []), "keywords"),
+    (lambda c: setattr(c.filters, "keywords", ["*"]), "keywords"),
+    (lambda c: setattr(c.sources.freelancer, "queries", [""]), "queries"),
+    (lambda c: setattr(c.sources.reddit, "subs", ["r/forhire"]), "subs"),
+    (lambda c: setattr(c.sources.reddit, "chain", ["login"]), "chain"),
+    (lambda c: setattr(c.llm, "monthly_budget_usd", -1.0), "monthly_budget_usd"),
+    (lambda c: setattr(c.llm, "draft_model", "mystery"), "draft_model"),
+    (lambda c: setattr(c.discord, "quiet_start", "25:00"), "quiet_start"),
+    (lambda c: setattr(c.discord, "quiet_end", "8am"), "quiet_end"),
+    (lambda c: setattr(c.discord, "min_bid_score", 101), "min_bid_score"),
+])
+def test_bad_values_name_the_setting(cfg, change, name):
+    change(cfg)
+    with pytest.raises(config.ConfigError, match=name):
+        config.save(cfg)
+    config.load()  # the file on disk was not touched
+
+
+@pytest.mark.parametrize("text, name", [
+    ("[dm]\nphoen = '1'", "dm.phoen"), ("[dm]\ndaily_goal = 'two'", "dm.daily_goal"),
+    ("[sources.myspace]\nenabled = true", "sources.myspace"), ("[dm", "config.toml"),
+])
+def test_bad_files(text, name):
+    config.path().write_text(text)
+    with pytest.raises(config.ConfigError, match=name):
+        config.load()
+
+
+def test_missing_file():
+    config.path().unlink()
+    with pytest.raises(config.ConfigError, match="config.example.toml"):
+        config.load()

@@ -1,0 +1,54 @@
+# Copy to config.toml and put the real phone number there. Never commit config.toml.
+
+[scan]
+interval_minutes = 120
+timezone = "America/New_York"
+
+[filters]
+# A trailing * matches any word ending. Others match whole words only.
+keywords = ["python", "script*", "scrap*", "automat*", "data", "excel", "sheets", "api*", "ai", "llm*", "website*", "bug*", "raspberry", "java", "sql", "it support"]
+min_hourly_usd = 15
+
+[sources.reddit]            # also covers posts arriving through /api/paste
+enabled = true
+max_age_hours = 72          # feeder looks back 48, plus slack
+chain = ["rss", "api"]      # add "browser" to turn on option c (needs Playwright)
+subs = ["forhire", "hiring", "DevsForHire", "devjobs", "Programmers_forhire", "hireforgigs"]
+user_agent = "gigbot/1.0 (personal read only gig reader)"
+delay_min_seconds = 5
+delay_max_seconds = 10
+
+[sources.freelancer]
+enabled = true
+max_age_hours = 6
+max_bids = 9                # fewer than 10
+sweet_min_usd = 30
+sweet_max_usd = 150
+queries = ["python", "web scraping", "excel automation", "data entry", "automation script", "api integration", "google sheets", "bot", "data cleaning", "website bug fix"]
+
+[dm]
+phone = "000 000 0000"      # real number goes in config.toml only, no dashes
+daily_goal = 2
+
+[llm]
+screen_model = "claude-haiku-5-5"
+draft_model = "claude-opus-5-5"
+monthly_budget_usd = 5.0
+body_char_limit = 3000
+
+[llm.prices]                # USD per million tokens: [input, output]
+"claude-haiku-5-5" = [0.10, 0.50]
+"claude-opus-5-5" = [4.00, 20.00]
+
+[discord]
+quiet_start = "23:00"
+quiet_end = "08:00"
+here_for_90_plus = false
+min_bid_score = 80          # lower bids show on the dashboard only
+
+[dashboard]
+host = "0.0.0.0"
+port = 8080
+public_url = ""             # for the QR code. Blank means detect the WiFi address
+dim_after_minutes = 5
+sound = false

@@ -1,0 +1,12 @@
+.env
+config.toml
+config.toml.tmp
+*.db
+*.db-wal
+*.db-shm
+.venv/
+__pycache__/
+.pytest_cache/
+GIGBOT_SPEC.md
+probe_out/
+feed_out/
