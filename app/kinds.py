@@ -1,0 +1,24 @@
+"""What each kind of gig does. Drafting, Discord and both dashboards read this table."""
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from app import prompts, text
+
+
+@dataclass(frozen=True)
+class Kind:
+    link_label: str  # Discord link text
+    color: int  # Discord stripe
+    prompt: str | None = None  # None means no drafted message
+    finish: Callable = lambda raw, cfg: (raw or "").strip() or None
+    noun: str = ""  # "REDO DM"
+    silent_at_night: bool = False  # send during quiet hours without a sound, instead of waiting
+    needs_min_score: bool = False  # Discord only from discord.min_bid_score up
+
+
+KINDS = {
+    "dm": Kind("Open Reddit DM", 0xFF2BD6, prompts.DM, lambda raw, cfg: text.finish_dm(raw, cfg.dm.phone), "DM"),
+    "bid": Kind("Open project", 0x39FF14, prompts.BID, lambda raw, cfg: text.finish_bid(raw), "BID",
+                silent_at_night=True, needs_min_score=True),
+    "apply": Kind("Apply here", 0x00E5FF),
+}
