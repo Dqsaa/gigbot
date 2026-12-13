@@ -52,7 +52,8 @@ def reddit_post(post_id, sub, title, body, author, url, posted_at, **extra):
     author = re.sub(r"^/?u/", "", (author or "").strip())
     return Post(source=extra.pop("source", "reddit"), source_id=post_id, kind="dm", label=f"r/{sub}",
                 title=title.strip(), body=(body or "").strip(), author=author, url=url,
-                action_url="https://www.reddit.com/message/compose/?to=" + quote(author, safe=""),
+                # The profile, not a compose link: the Reddit app does not reliably fill in the recipient.
+                action_url=f"https://www.reddit.com/user/{quote(author, safe='')}/",
                 posted_at=int(posted_at), **extra)
 
 

@@ -15,7 +15,7 @@ def test_rss_parses_posts():
     first = posts[0]
     assert (first.source, first.kind, first.label, first.author) == ("reddit", "dm", "r/forhire", "client_one")
     assert first.body == "My scraper broke & I need help.\nPays $70"
-    assert first.action_url == "https://www.reddit.com/message/compose/?to=client_one"
+    assert first.action_url == "https://www.reddit.com/user/client_one/"
     assert first.posted_at == 1797163200
     assert posts[3].author == ""
 

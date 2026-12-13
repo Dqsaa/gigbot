@@ -87,9 +87,16 @@ def _screen_all(cfg, now):
     return fits, False
 
 
+def _too_low(gig, cfg):
+    """Low bids stay on the dashboard. They are drafted only when the owner taps REDO."""
+    return KINDS[gig["kind"]].needs_min_score and (gig["score"] or 0) < cfg.discord.min_bid_score
+
+
 def _draft_all(cfg):
     """Returns True if the budget stopped it."""
     for gig in db.new_gigs():
+        if gig["discord_status"] == "held" or _too_low(gig, cfg):
+            continue
         if not KINDS[gig["kind"]].prompt or gig["message"] or gig["draft_attempts"] >= MAX_TRIES:
             continue
         message, stop = None, False
@@ -118,7 +125,7 @@ def _queue_discord(cfg, budget_hit):
         if gig["discord_status"] != "none":
             continue
         kind = KINDS[gig["kind"]]
-        if kind.needs_min_score and (gig["score"] or 0) < cfg.discord.min_bid_score:
+        if _too_low(gig, cfg):
             db.update(gig["id"], discord_status="held")
         elif gig["message"] or not kind.prompt or gig["draft_attempts"] >= MAX_TRIES or budget_hit:
             db.update(gig["id"], discord_status="pending")

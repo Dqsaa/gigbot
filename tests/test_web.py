@@ -188,6 +188,14 @@ def test_actions_on_missing_or_hidden_gigs(local):
         assert local.post(f"/gigs/77/{path}").status_code == 404, path
 
 
+def test_redo_drafts_a_held_bid(local, monkeypatch):
+    fit(bid(1), score=60, message=None, discord_status="held")
+    assert "Tap REDO to write one" in local.get("/").text and "Tap REDO to write one" in local.get("/kiosk").text
+    monkeypatch.setattr(llm, "make_client", lambda: FakeClaude(lambda r: reply("I can fix it. Is it urgent?")))
+    local.post("/gigs/1/redo")
+    assert db.gig(1)["message"] == "I can fix it. Is it urgent?" and db.gig(1)["discord_status"] == "held"
+
+
 def test_redo(local, monkeypatch, cfg):
     fit(reddit(1), message="Old text")
     fake = FakeClaude(lambda request: reply("Brand new text"))

@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS source_health (
   name TEXT PRIMARY KEY, status TEXT, failures INTEGER NOT NULL DEFAULT 0, last_ok_at INTEGER, last_error TEXT,
   retry_at INTEGER);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+-- Gigs saved before DMs linked to the poster's profile.
+UPDATE gigs SET action_url = 'https://www.reddit.com/user/' || author || '/' WHERE action_url LIKE '%/message/compose/%';
 """
 DAY = 86400
 QUEUED = "queued for screening"

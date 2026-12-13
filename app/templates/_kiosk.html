@@ -23,7 +23,7 @@
   <div class="t">{{ gig.title }}</div>
   <div class="dm">
     {%- if not kind.prompt %}{{ gig.reason }}{% elif gig.message %}{{ gig.message }}
-    {%- elif gig.draft_attempts >= 3 %}Draft failed. Tap REDO.{% else %}Draft is on its way.{% endif -%}
+    {%- elif gig.draft_attempts >= 3 %}Draft failed. Tap REDO.{% elif gig.discord_status == "held" %}Lower score, so no draft yet. Tap REDO to write one.{% else %}Draft is on its way.{% endif -%}
   </div>
   <div class="btns{{ '' if kind.prompt else ' two' }}">
     <button class="btn b1" hx-post="/gigs/{{ gig.id }}/send" hx-swap="none" data-busy="SENDING..."

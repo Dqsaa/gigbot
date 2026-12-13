@@ -93,6 +93,13 @@ def test_source_rest_rules():
     assert db.source_ready("y", NOW)
 
 
+def test_old_compose_links_become_profile_links():
+    fit(reddit(1, author="some_user"))
+    db.update(1, action_url="https://www.reddit.com/message/compose/?to=some_user")
+    db._ready.clear()  # as after a restart
+    assert db.gig(1)["action_url"] == "https://www.reddit.com/user/some_user/"
+
+
 def test_demo_data(cfg, tmp_path, monkeypatch):
     monkeypatch.setenv("GIGBOT_DB", "restored by monkeypatch")
     db.demo(str(tmp_path / "demo.db"))

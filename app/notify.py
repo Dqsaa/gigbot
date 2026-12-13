@@ -1,6 +1,7 @@
 """Discord webhook: payloads, the quiet hours queue and sending."""
 import json
 import logging
+import re
 import sys
 import threading
 import time
@@ -37,29 +38,42 @@ def _cut(value, limit):
     return value if len(value) <= limit else value[:limit - 1] + "…"
 
 
+def _plain(value):
+    """Escapes Discord formatting, so a name like a_b_c shows as typed and cannot add a link."""
+    return re.sub(r"([\\*_~`|\[\]()<>])", r"\\\1", value or "")
+
+
+def _link(label, url):
+    return f"[{label}]({url.replace('(', '%28').replace(')', '%29')})"
+
+
 def build_payload(gig, cfg, silent=False):
-    kind = KINDS[gig["kind"]]
-    if not kind.prompt:
-        description = _cut(gig["reason"] or "No details.", 1000)
-    elif gig["message"]:
-        description = "```\n" + _cut(gig["message"].replace("`", "'"), 3900) + "\n```"
-    else:
-        description = "No draft yet. Open the dashboard."
+    """The message goes in content as plain text, because phones cannot copy text out of an embed."""
+    kind, author = KINDS[gig["kind"]], _plain(gig.get("author"))
     origin = " · ".join([gig["label"] or gig["source"], *json.loads(gig["tags"] or "[]")])
     fields = [{"name": "FIT", "value": str(gig["score"] or 0), "inline": True},
               {"name": "FROM", "value": _cut(origin, 200), "inline": True},
               {"name": "PAY", "value": _cut(gig["pay"] or "PAY ?", 100), "inline": True}]
     if kind.prompt and gig["reason"]:
         fields.append({"name": "WHY", "value": _cut(gig["reason"], 500)})
-    link = gig["action_url"].replace("(", "%28").replace(")", "%29")
-    fields.append({"name": "SEND IT" if kind.prompt else "APPLY", "value": f"[{kind.link_label}]({link})"[:1024]})
+    links = [_link(kind.link_label.replace("{author}", author), gig["action_url"])]
+    if kind.to_person:
+        fields.append({"name": "TO", "value": _cut(f"u/{author}", 200)})
+        links.insert(0, _link("Open post", gig["url"]))
+    fields.append({"name": "SEND IT" if kind.prompt else "APPLY", "value": "\n".join(links)})
     payload = {"username": "GIGBOT", "allowed_mentions": {"parse": []},
                "embeds": [{"title": _cut(gig["title"], 256) or "Untitled", "url": gig["url"], "color": kind.color,
-                           "description": description, "fields": fields}]}
+                           "fields": fields}]}
+    if not kind.prompt:
+        payload["embeds"][0]["description"] = _cut(gig["reason"] or "No details.", 1000)
+    elif gig["message"]:
+        payload["content"] = _cut(gig["message"], 1900)
+    else:
+        payload["embeds"][0]["description"] = "No draft yet. Open the dashboard and tap REDO."
     if silent:
         payload["flags"] = SILENT
     elif cfg.discord.here_for_90_plus and (gig["score"] or 0) >= 90:
-        payload.update(content="@here", allowed_mentions={"parse": ["everyone"]})
+        payload.update(content=f"@here\n{payload.get('content', '')}".strip(), allowed_mentions={"parse": ["everyone"]})
     return payload
 
 
@@ -126,7 +140,7 @@ def samples():
         common | {"kind": "dm", "label": "r/forhire", "title": "[Hiring] Sample DM gig", "pay": "$70",
                   "reason": "Clear scraping task with fair pay.",
                   "message": "Hey, this is a sample DM.\nText me at 000 000 0000",
-                  "action_url": "https://www.reddit.com/message/compose/?to=reddit"},
+                  "author": "spez", "action_url": "https://www.reddit.com/user/spez/"},
         common | {"kind": "bid", "label": "Freelancer", "tags": '["4 BIDS"]', "title": "Sample bid gig",
                   "pay": "$30 to $150", "reason": "Small fix with a clear goal.",
                   "message": "This is a sample bid. Does it copy well?",

@@ -66,7 +66,11 @@ def test_low_bids_stay_on_the_dashboard_only(cfg, world):
     scanner.run_scan(cfg)
     assert titles(world) == ["[Hiring] Python scraper"]  # the minimum is for bids only
     held = [g for g in db.new_gigs() if g["kind"] == "bid"][0]
-    assert held["discord_status"] == "held" and held["message"] == BID
+    assert held["discord_status"] == "held" and held["message"] is None
+    assert sum("bid messages" in r["system"] for r in world.claude.requests) == 0
+    cfg.discord.min_bid_score = 50  # lowering the limit later does not spend money on old bids
+    scanner.process_pending(cfg)
+    assert db.gig(held["id"])["message"] is None
 
 
 def test_one_broken_source_does_not_stop_the_rest(cfg, world):

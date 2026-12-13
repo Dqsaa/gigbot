@@ -14,7 +14,7 @@
   <a class="t" href="{{ gig.url }}" target="_blank" rel="noopener noreferrer">{{ gig.title }}</a>
   <div class="dm"{% if kind.prompt %} data-edit="/gigs/{{ gig.id }}/edit"{% endif %}>
     {%- if not kind.prompt %}{{ gig.reason }}{% elif gig.message %}{{ gig.message }}
-    {%- elif gig.draft_attempts >= 3 %}Draft failed. Tap REDO.{% else %}Draft is on its way.{% endif -%}
+    {%- elif gig.draft_attempts >= 3 %}Draft failed. Tap REDO.{% elif gig.discord_status == "held" %}Lower score, so no draft yet. Tap REDO to write one.{% else %}Draft is on its way.{% endif -%}
   </div>
   <div class="btns">
     {% if gig.status == "new" %}

@@ -32,14 +32,22 @@ def titles(box):
 
 
 def test_dm_payload(cfg):
-    gig = fit(reddit(1, author="some user"), message="Use `this`.")
+    gig = fit(reddit(1, author="some_user"), message="Use `this`.\nText me at x")
     p = notify.build_payload(gig, cfg)
     e = p["embeds"][0]
-    assert e["description"] == "```\nUse 'this'.\n```"
+    assert p["content"] == "Use `this`.\nText me at x" and "description" not in e
     assert {f["name"]: f["value"] for f in e["fields"]} == {
         "FIT": "85", "FROM": "r/forhire", "PAY": "$70", "WHY": "Good fit.",
-        "SEND IT": "[Open Reddit DM](https://www.reddit.com/message/compose/?to=some%20user)"}
-    assert p["allowed_mentions"] == {"parse": []} and "content" not in p and "flags" not in p
+        "TO": "u/some\\_user",
+        "SEND IT": "[Open post](https://www.reddit.com/r/forhire/comments/a1/x/)\n"
+                   "[Message u/some\\_user](https://www.reddit.com/user/some_user/)"}
+    assert p["allowed_mentions"] == {"parse": []} and "flags" not in p
+
+
+def test_author_cannot_add_a_link(cfg):
+    p = notify.build_payload(fit(reddit(1, author="x](https://evil.test) [y")), cfg)
+    value = p["embeds"][0]["fields"][-1]["value"]
+    assert "](https://evil.test)" not in value.replace("\\]", "") and "/user/x%5D%28https" in value
 
 
 def test_bid_and_apply_payloads(cfg):
@@ -58,12 +66,13 @@ def test_size_limits_and_mentions(cfg):
     gig["reason"] = "r" * 5000
     p = notify.build_payload(gig, cfg)
     e = p["embeds"][0]
-    assert len(e["title"]) == 256 and len(e["description"]) <= 4096
+    assert len(e["title"]) == 256 and len(p["content"]) < 2000
     assert all(len(f["value"]) <= 1024 for f in e["fields"])
-    assert len(e["title"]) + len(e["description"]) + sum(len(f["name"] + f["value"]) for f in e["fields"]) <= 6000
+    assert len(e["title"]) + sum(len(f["name"] + f["value"]) for f in e["fields"]) <= 6000
     assert p["allowed_mentions"] == {"parse": []}
     cfg.discord.here_for_90_plus = True
-    assert notify.build_payload(gig, cfg)["content"] == "@here"
+    here = notify.build_payload(gig, cfg)["content"]
+    assert here.startswith("@here\nmmm") and len(here) < 2000
 
 
 def test_no_draft_text(cfg):
