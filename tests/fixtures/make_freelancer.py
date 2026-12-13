@@ -14,8 +14,8 @@ def project(id, title, bids, low, high, rate=1.0, code="USD", type="fixed", hour
 
 PROJECTS = [
     project(1, "Fix Python scraper", 3, 30.0, 150.0),
-    project(2, "Excel cleanup", 9, 2500.0, 12500.0, rate=0.010826, code="INR"),
-    project(3, "Website bug", 10, 30.0, 250.0),
+    project(2, "Excel cleanup", 25, 2500.0, 12500.0, rate=0.010826, code="INR"),
+    project(3, "Website bug", 26, 30.0, 250.0),
     project(4, "Python hourly", 1, 100.0, 400.0, rate=0.010826, code="INR", type="hourly"),
     project(5, "Data job with no budget", 0, None, None),
     project(6, "Old SQL job", 2, 30.0, 60.0, hours=7),

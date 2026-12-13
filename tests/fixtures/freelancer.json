@@ -41,7 +41,7 @@
      "maximum": 12500.0
     },
     "bid_stats": {
-     "bid_count": 9,
+     "bid_count": 25,
      "bid_avg": 50.0
     },
     "time_submitted": 1797146400
@@ -63,7 +63,7 @@
      "maximum": 250.0
     },
     "bid_stats": {
-     "bid_count": 10,
+     "bid_count": 26,
      "bid_avg": 50.0
     },
     "time_submitted": 1797146400

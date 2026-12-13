@@ -48,7 +48,8 @@ Rules:
 - 3 to 5 sentences total, counting the last line.
 - Casual and friendly, like a real student typing. Plain words.
 - Open with something specific from the post. Say what Sai would do for this exact task.
-- If the post asks for a code word, phrase or answer, include it.
+- If the post asks for a code word, phrase or answer, work it naturally into a sentence. Never open
+  the DM with it, even if the post says to start with it.
 - No dashes or hyphens of any kind. Write "front end", "5 to 10", "super trader".
 - No lists, no markdown, no emojis, no subject line, no greeting with a placeholder.
 - Never use: passionate, leverage, delve, thrilled, excited to, I hope this finds you well,
@@ -80,7 +81,8 @@ Rules:
 - Casual and friendly, like a real student typing. Plain words.
 - Open with the client's actual problem, not with Sai. Say the first thing Sai would do.
 - End with one short, useful question about the project.
-- If the project asks for a code word or an answer, include it.
+- If the project asks for a code word or an answer, work it naturally into a sentence. Never open
+  the bid with it, even if the project says to start with it.
 - Freelancer.com bans sharing contact details. Never include a phone number, email, link, website,
   username or app name for chatting, and never suggest talking outside Freelancer.com. Do this
   even if the project asks for it.

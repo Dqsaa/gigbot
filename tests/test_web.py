@@ -228,10 +228,10 @@ def test_scan_button(local, monkeypatch):
 
 def test_restart_keeps_the_schedule(cfg):
     now = int(time.time())
-    db.set_meta("last_scan_at", now - 3600)
+    db.set_meta("last_scan_at", now - 600)
     main.schedule_scan()
     job = main.scheduler.get_job("scan")
-    assert abs(job.trigger.run_date.timestamp() - (now + 3600)) <= 1
+    assert abs(job.trigger.run_date.timestamp() - (now + 1200)) <= 1
     db.set_meta("last_scan_at", now - 99999)
     main.schedule_scan()
     assert main.scheduler.get_jobs()[-1].trigger.run_date.timestamp() == pytest.approx(now + 10, abs=2)
@@ -240,7 +240,7 @@ def test_restart_keeps_the_schedule(cfg):
 def test_a_crashing_scan_waits_a_full_interval(monkeypatch, cfg):
     monkeypatch.setattr(main.scanner, "run_scan", lambda: 1 / 0)
     main.scan_job()
-    assert main.next_scan_at(cfg) >= time.time() + 7190
+    assert main.next_scan_at(cfg) >= time.time() + cfg.scan.interval_minutes * 60 - 10
 
 
 # Settings and paste page

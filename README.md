@@ -2,7 +2,7 @@
 
 Finds freelance IT, data and coding gigs, drafts a message for each with Claude, and shows them on a retro arcade dashboard. You send every message yourself. GIGBOT never posts, comments, bids or messages anywhere except your own Discord channel.
 
-- **Freelancer.com:** searched every 2 hours. Opus drafts a bid with no contact details.
+- **Freelancer.com:** searched every 30 minutes. Opus drafts a bid with no contact details.
 - **Reddit:** a feeder routine on your PC reads the job subs, and `tools/feed.py` sends them in. Opus drafts a DM.
 - **Anything else:** paste it on the dashboard.
 
@@ -58,14 +58,15 @@ Never commit `.env` or `config.toml`.
 For a Raspberry Pi 5 with 64-bit Raspberry Pi OS, where voiceorb already works on the 3.5 inch screen. **Do not reinstall the screen driver.**
 
 ```bash
-sudo apt update && sudo apt install -y git gh python3-venv chromium curl
-gh auth login
-gh repo clone gigbot ~/gigbot && cd ~/gigbot
+sudo apt update && sudo apt install -y git python3-venv chromium curl
+git clone -c credential.helper=store https://github.com/Dqsaa/gigbot.git ~/gigbot && cd ~/gigbot
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp config.example.toml config.toml && cp .env.example .env && chmod 600 .env
 nano config.toml
 nano .env
 ```
+
+For the clone, the username is your GitHub name and the password is a fine-grained token with read-only Contents access to this one repo. Git saves it in `~/.git-credentials`, so `git pull` works later. `port` in `config.toml` must be 8080 on the Pi.
 
 Start the app at boot:
 

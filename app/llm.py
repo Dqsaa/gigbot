@@ -7,6 +7,7 @@ import anthropic
 
 from app import config, db, prompts
 from app.kinds import KINDS
+from app.text import strip_dashes
 
 LOCK = threading.Lock()  # one call at a time, so two calls cannot both pass the budget check
 SCREEN_TOKENS, DRAFT_TOKENS = 2000, 4000
@@ -101,7 +102,7 @@ def parse_screen(raw):
             or not isinstance(data.get("reason"), str) or not isinstance(data.get("pay"), str):
         return None
     return {"fit": data["fit"], "score": max(0, min(100, data["score"])),
-            "reason": data["reason"].strip()[:200], "pay": data["pay"].strip()[:20]}
+            "reason": strip_dashes(data["reason"])[:200], "pay": data["pay"].strip()[:20]}
 
 
 def screen(gig, cfg):

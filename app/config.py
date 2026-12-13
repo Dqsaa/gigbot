@@ -24,7 +24,7 @@ class ConfigError(Exception):
 
 @dataclass
 class Scan:
-    interval_minutes: int = 120
+    interval_minutes: int = 30
     timezone: str = "America/New_York"
 
 
@@ -49,7 +49,7 @@ class RedditSource:
 class FreelancerSource:
     enabled: bool = True
     max_age_hours: int = 6
-    max_bids: int = 9
+    max_bids: int = 25
     sweet_min_usd: float = 30.0
     sweet_max_usd: float = 150.0
     queries: list = field(default_factory=lambda: ["python"])

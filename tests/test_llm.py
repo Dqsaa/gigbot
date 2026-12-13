@@ -29,6 +29,8 @@ def test_bad_answers_are_none(raw):
 
 
 def test_answers_are_limited():
+    assert llm.parse_screen(json.dumps(GOOD | {"reason": "Short-term job — 5-10 hours."}))["reason"] == \
+        "Short term job, 5 to 10 hours."
     assert llm.parse_screen(json.dumps(GOOD | {"score": 150}))["score"] == 100
     assert llm.parse_screen(json.dumps(GOOD | {"score": -5}))["score"] == 0
     long = llm.parse_screen(json.dumps(GOOD | {"reason": "x" * 999, "pay": "y" * 99}))

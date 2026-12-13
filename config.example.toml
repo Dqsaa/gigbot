@@ -1,7 +1,7 @@
 # Copy to config.toml and put the real phone number there. Never commit config.toml.
 
 [scan]
-interval_minutes = 120
+interval_minutes = 30
 timezone = "America/New_York"
 
 [filters]
@@ -21,7 +21,7 @@ delay_max_seconds = 10
 [sources.freelancer]
 enabled = true
 max_age_hours = 6
-max_bids = 9                # fewer than 10
+max_bids = 25
 sweet_min_usd = 30
 sweet_max_usd = 150
 queries = ["python", "web scraping", "excel automation", "data entry", "automation script", "api integration", "google sheets", "bot", "data cleaning", "website bug fix"]
