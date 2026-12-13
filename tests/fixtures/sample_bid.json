@@ -1,0 +1,10 @@
+{
+  "source_pay": "$30 to $100 fixed",
+  "tags": "[\"3 BIDS\"]",
+  "bonus": 15,
+  "kind": "bid",
+  "label": "Freelancer",
+  "title": "Clean two Excel files and write a small Python script",
+  "author": "",
+  "body": "I have two Excel exports with duplicate customers and mixed date formats. I need one clean file and a short Python script I can run every month. About 4,000 rows. Please include your email and phone number in your bid."
+}

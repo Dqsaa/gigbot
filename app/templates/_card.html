@@ -1,0 +1,37 @@
+{% set kind = KINDS[gig.kind] %}{% set is_open = gig.id == open_id %}
+<article class="card{{ '' if is_open else ' b' }}" id="card-{{ gig.id }}" data-id="{{ gig.id }}"
+  {% if gig.status == "new" %}data-swipe{% endif %}
+  {% if not is_open %}tabindex="0" role="button" hx-get="/partials/board?tab={{ tab }}&open={{ gig.id }}"
+  hx-target="#board" hx-swap="outerHTML" hx-trigger="click, keyup[key=='Enter']"{% endif %}>
+  <div class="row">
+    <span class="tag">FIT {{ gig.score or 0 }}</span>
+    <span class="tag s">{{ gig.label }}</span>
+    {% for t in gig.tags|loads %}<span class="tag s">{{ t }}</span>{% endfor %}
+    {% if gig.pay %}<span class="tag y">{{ gig.pay }}</span>{% endif %}
+    <span class="age">{{ gig.posted_at|ago }}</span>
+  </div>
+  {% if is_open %}
+  <a class="t" href="{{ gig.url }}" target="_blank" rel="noopener noreferrer">{{ gig.title }}</a>
+  <div class="dm"{% if kind.prompt %} data-edit="/gigs/{{ gig.id }}/edit"{% endif %}>
+    {%- if not kind.prompt %}{{ gig.reason }}{% elif gig.message %}{{ gig.message }}
+    {%- elif gig.draft_attempts >= 3 %}Draft failed. Tap REDO.{% else %}Draft is on its way.{% endif -%}
+  </div>
+  <div class="btns">
+    {% if gig.status == "new" %}
+    <button class="btn b1" data-open="{{ gig.action_url }}" data-id="{{ gig.id }}"
+            {% if kind.prompt %}data-copy="{{ gig.message or '' }}"{% endif %}>{{ "COPY + OPEN" if kind.prompt else "OPEN" }}</button>
+    {% if kind.prompt %}
+    <button class="btn b2" hx-post="/gigs/{{ gig.id }}/redo" hx-swap="none" data-busy="WRITING..."
+            hx-disabled-elt="#card-{{ gig.id }} .btn">REDO {{ kind.noun }}</button>
+    <button class="btn b4" hx-get="/gigs/{{ gig.id }}/edit" hx-target="#card-{{ gig.id }} .dm" hx-swap="outerHTML">EDIT</button>
+    {% endif %}
+    <button class="btn b3" hx-get="/gigs/{{ gig.id }}/skip" hx-target="closest .btns" hx-swap="outerHTML">SKIP</button>
+    {% else %}
+    <button class="btn {{ 'b2' if gig.replied_at else 'b1' }}" hx-post="/gigs/{{ gig.id }}/replied" hx-swap="none">
+      {{- "UNDO REPLY" if gig.replied_at else "GOT REPLY" }}</button>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="t">{{ gig.title }}</div>
+  {% endif %}
+</article>

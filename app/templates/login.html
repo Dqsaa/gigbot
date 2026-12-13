@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<form class="page login" method="post" action="/login">
+  <div class="logo">GIGBOT</div>
+  <label for="pin">ENTER PIN</label>
+  <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" autofocus required>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <button class="btn b1">START</button>
+</form>
+{% endblock %}

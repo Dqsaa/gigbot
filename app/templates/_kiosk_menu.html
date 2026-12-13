@@ -1,0 +1,10 @@
+<div class="menu">
+  <div class="left">
+    <div class="logo">GIGBOT</div>
+    <button class="btn b1" hx-post="/scan" hx-swap="none" data-close>SCAN NOW</button>
+    <div class="info">TODAY {{ stats.today }}/{{ cfg.dm.daily_goal }}</div>
+    <div class="info">REDDIT FED {{ (feeder.last_ok_at|ago)|upper if feeder and feeder.last_ok_at else "NEVER" }}</div>
+    <button class="btn b3" data-close>BACK</button>
+  </div>
+  <div class="qr">{{ qr|safe }}<div>{{ url }}</div></div>
+</div>

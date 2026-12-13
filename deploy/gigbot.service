@@ -1,0 +1,17 @@
+# System service for the app. README.md fills in USERNAME and installs it.
+[Unit]
+Description=GIGBOT
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=USERNAME
+WorkingDirectory=/home/USERNAME/gigbot
+ExecStart=/home/USERNAME/gigbot/.venv/bin/python -m app.main
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

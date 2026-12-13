@@ -1,0 +1,47 @@
+/* From gigbot_480x320.html, for a 480x320 SPI screen. No animation: the screen redraws slowly. */
+@font-face{font-family:'Press Start 2P';src:url(/static/fonts/PressStart2P-Regular.ttf);font-display:block}
+@font-face{font-family:'VT323';src:url(/static/fonts/VT323-Regular.ttf);font-display:block}
+*{box-sizing:border-box;margin:0}
+html{background:#000}
+button{font:inherit;color:inherit;border:none;background:none;padding:0}
+body{width:480px;height:320px;overflow:hidden;background:#0b0620;font-family:'VT323',monospace;color:#e8e6ff;position:relative;padding:8px 10px;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body:after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3px)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.logo{position:relative;font-family:'Press Start 2P';font-size:13px;line-height:1;color:#ff2bd6;text-shadow:2px 2px 0 #00e5ff}
+/* A bigger tap area than the text. */
+button.logo:after{content:"";position:absolute;left:-10px;top:-8px;width:150px;height:46px;z-index:4}
+.nx{font-family:'Press Start 2P';font-size:7px;color:#ffe600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:7px}
+.st{border:2px solid #00e5ff;background:#120a30;padding:4px 6px}
+.st .l{font-family:'Press Start 2P';font-size:6px;color:#00e5ff}
+.st .v{font-family:'Press Start 2P';font-size:13px;margin-top:4px}
+.st:nth-child(2){border-color:#39ff14}.st:nth-child(2) .l{color:#39ff14}
+.st:nth-child(3){border-color:#ffe600}.st:nth-child(3) .l{color:#ffe600}
+.st:nth-child(4){border-color:#ff2bd6}.st:nth-child(4) .l{color:#ff2bd6}
+.card{border:2px solid #ff2bd6;background:#160b38;padding:7px 8px;height:212px;display:flex;flex-direction:column;touch-action:none;overflow-wrap:anywhere}
+.row{display:flex;gap:5px;align-items:center;margin-bottom:4px;white-space:nowrap}
+.tag{font-family:'Press Start 2P';font-size:6px;padding:3px 4px;background:#39ff14;color:#0b0620}
+.tag.s{background:#00e5ff}.tag.y{background:#ffe600}
+.pg{position:relative;margin-left:auto;font-family:'Press Start 2P';font-size:7px;color:#8a84c0}
+.pg:after{content:"";position:absolute;right:-10px;top:-16px;width:64px;height:44px}
+.t{font-size:19px;color:#fff;line-height:1;flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.dm{color:#b9b4e8;border-left:2px solid #00e5ff;padding-left:6px;margin:5px 0;font-size:16px;line-height:1.05;flex:1;min-height:0;overflow:hidden;white-space:pre-line}
+.btns{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px}
+.btns.two{grid-template-columns:2fr 1fr}
+.btn{font-family:'Press Start 2P';font-size:8px;height:44px;border:none;box-shadow:3px 3px 0 #000}
+.b1{background:#39ff14;color:#0b0620}.b2{background:#00e5ff;color:#0b0620}.b3{background:#3a2a6a;color:#e8e6ff}
+.btn:active{background:#fff;color:#0b0620}
+.btn:disabled{opacity:.5}
+#toast{position:absolute;left:10px;right:10px;bottom:7px;height:24px;z-index:7;font-family:'Press Start 2P';font-size:7px;line-height:24px;padding:0 8px;background:#ffe600;color:#0b0620;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;visibility:hidden}
+#toast.on{visibility:visible}
+#full{position:absolute;inset:0;z-index:3;padding:10px 12px;background:#160b38;color:#e8e6ff;font-size:17px;line-height:1.1;white-space:pre-line;overflow:auto;overflow-wrap:anywhere}
+#dim{position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.85)}
+[hidden]{display:none!important}
+/* Above the scanlines, which would spoil the QR code. */
+.menu{position:absolute;inset:0;z-index:6;background:#0b0620;padding:14px 16px;display:flex;justify-content:space-between;gap:14px}
+.menu .left{flex:1;display:flex;flex-direction:column;gap:14px}
+.menu .b3{margin-top:auto}
+.menu .btn{height:52px;font-size:9px}
+.info{font-family:'Press Start 2P';font-size:8px;color:#ffe600}
+.qr{width:232px;text-align:center;font-size:16px;color:#e8e6ff;overflow-wrap:anywhere}
+.qr svg{width:232px;height:232px;display:block;margin-bottom:8px}

@@ -20,7 +20,8 @@ def isolated(tmp_path, monkeypatch):
     real = socket.socket.connect
 
     def connect(self, address):
-        if isinstance(address, tuple) and address[0] not in ("127.0.0.1", "::1", "localhost"):
+        udp = self.type == socket.SOCK_DGRAM  # only looks up the outgoing address, sends nothing
+        if not udp and isinstance(address, tuple) and address[0] not in ("127.0.0.1", "::1", "localhost"):
             raise AssertionError(f"test tried to reach {address}")
         return real(self, address)
 

@@ -1,0 +1,37 @@
+[
+  {
+    "url": "https://www.reddit.com/r/forhire/comments/1samplea/hiring_fix_my_python_scraper/",
+    "title": "[Hiring] Fix my Python scraper, $70",
+    "body": "My price scraper stopped working after the shop changed its site. It reads about 300 products and writes a CSV. Budget is $70. Please tell me how you would find the problem, and start your message with the word RUBRIC.",
+    "author": "sample_client_one",
+    "sub": "forhire"
+  },
+  {
+    "url": "https://www.reddit.com/r/hiring/comments/1sampleb/hiring_fix_my_python_scraper/",
+    "title": "[HIRING] Fix my Python scraper - $70",
+    "body": "Same job, posted in a second sub.",
+    "author": "sample_client_one",
+    "sub": "hiring"
+  },
+  {
+    "url": "https://www.reddit.com/r/forhire/comments/1samplec/for_hire_python_developer/",
+    "title": "[For Hire] Python developer with 5 years of experience",
+    "body": "Available now.",
+    "author": "sample_seller",
+    "sub": "forhire"
+  },
+  {
+    "url": "https://www.reddit.com/r/hiring/comments/1sampled/hiring_dog_walker/",
+    "title": "[Hiring] Dog walker in Baltimore",
+    "body": "Two walks a day.",
+    "author": "sample_dog_owner",
+    "sub": "hiring"
+  },
+  {
+    "url": "https://www.reddit.com/r/hiring/comments/1samplee/task_clean_up_excel_sheet/",
+    "title": "[Task] Clean up an Excel sheet with 2,000 rows",
+    "body": "Names and phone numbers are in the wrong columns. Paying $40 for a clean sheet and a short script I can run again next month.",
+    "author": "sample_client_two",
+    "sub": "hiring"
+  }
+]

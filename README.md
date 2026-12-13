@@ -1,0 +1,146 @@
+# GIGBOT
+
+Finds freelance IT, data and coding gigs, drafts a message for each with Claude, and shows them on a retro arcade dashboard. You send every message yourself. GIGBOT never posts, comments, bids or messages anywhere except your own Discord channel.
+
+- **Freelancer.com:** searched every 2 hours. Opus drafts a bid with no contact details.
+- **Reddit:** a feeder routine on your PC reads the job subs, and `tools/feed.py` sends them in. Opus drafts a DM.
+- **Anything else:** paste it on the dashboard.
+
+
+## Set up on Windows (for development)
+
+In Git Bash, in this folder:
+
+```bash
+py -3.13 -m venv .venv
+.venv/Scripts/python -m pip install -r requirements-dev.txt
+cp config.example.toml config.toml      # then put your phone number in it, with spaces
+cp .env.example .env                    # then fill it in, see below
+.venv/Scripts/python -m pytest
+.venv/Scripts/python -m app.main
+```
+
+Open http://127.0.0.1:8080/ for the dashboard and http://127.0.0.1:8080/kiosk for the Pi screen.
+
+If Steam is running it may hold port 8080, and you will see a page that is not GIGBOT. Set `port = 8090` in `config.toml` on the PC and use that instead. The Pi stays on 8080.
+
+To try the dashboard with sample gigs:
+
+```bash
+.venv/Scripts/python -m app.db --demo demo.db
+GIGBOT_DB=demo.db .venv/Scripts/python -m app.main
+```
+
+### What goes in .env
+
+| Key | Where to get it |
+|---|---|
+| GIGBOT_PASTE_KEY | `python -c "import secrets;print(secrets.token_urlsafe(32))"`. Same value on the PC and the Pi |
+| ANTHROPIC_API_KEY | console.anthropic.com. Set a $5 monthly limit there too, as a backstop |
+| DISCORD_WEBHOOK_URL | Discord: channel settings, Integrations, Webhooks |
+| DASHBOARD_PIN | 6 digits you pick. Needed to use the dashboard from your phone |
+| SESSION_SECRET | `python -c "import secrets;print(secrets.token_hex(32))"` |
+| GIGBOT_URL | PC only. The Pi's address, such as http://192.168.1.50:8080 |
+
+Never commit `.env` or `config.toml`.
+
+### Check each part
+
+| Command | What it does |
+|---|---|
+| `python -m app.probe` | Tests every source and prints matches. No database, no Claude |
+| `python -m app.scanner --once --no-llm` | One scan without Claude |
+| `python -m app.llm --try tests/fixtures/sample_dm.json` | Screens and drafts one sample. Costs about 2 cents. Also `sample_bid.json` and `sample_fulltime.json` |
+| `python -m app.notify --test` | Sends 4 sample messages to Discord |
+
+## Set up on the Pi
+
+For a Raspberry Pi 5 with 64-bit Raspberry Pi OS, where voiceorb already works on the 3.5 inch screen. **Do not reinstall the screen driver.**
+
+```bash
+sudo apt update && sudo apt install -y git gh python3-venv chromium curl
+gh auth login
+gh repo clone gigbot ~/gigbot && cd ~/gigbot
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp config.example.toml config.toml && cp .env.example .env && chmod 600 .env
+nano config.toml
+nano .env
+```
+
+Start the app at boot:
+
+```bash
+sed "s/USERNAME/$USER/g" deploy/gigbot.service | sudo tee /etc/systemd/system/gigbot.service
+sudo systemctl daemon-reload && sudo systemctl enable --now gigbot
+curl http://127.0.0.1:8080/health      # {"ok":true}
+journalctl -u gigbot -f                # logs, Ctrl+C to stop
+```
+
+Show it on the screen instead of voiceorb:
+
+```bash
+systemctl --user disable --now voiceorb
+chmod +x deploy/kiosk.sh
+mkdir -p ~/.config/systemd/user && cp deploy/gigbot-kiosk.service ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now gigbot-kiosk
+sudo loginctl enable-linger "$USER"
+sudo raspi-config nonint do_boot_behaviour B4    # desktop autologin
+sudo raspi-config nonint do_blanking 1           # screen blanking off, GIGBOT dims itself
+sudo reboot
+```
+
+On the screen: swipe left or right to change gigs, swipe up to skip, tap the message to read all of it, and tap the logo for SCAN NOW and a QR code that opens the dashboard on your phone.
+
+Give the Pi a fixed address in your router, so GIGBOT_URL and the QR code keep working. GIGBOT uses plain HTTP, so never forward its port to the internet.
+
+## Switch between voiceorb and GIGBOT
+
+```bash
+# Show voiceorb
+systemctl --user disable --now gigbot-kiosk
+systemctl --user enable --now voiceorb
+
+# Show GIGBOT
+systemctl --user disable --now voiceorb
+systemctl --user enable --now gigbot-kiosk
+```
+
+GIGBOT keeps scanning either way, and Discord and the phone dashboard still work. To stop it too: `sudo systemctl disable --now gigbot`.
+
+## Feed it Reddit posts (on the PC)
+
+
+1. Put GIGBOT_URL and GIGBOT_PASTE_KEY in `.env` on the PC.
+2. Test the sender: `.venv/Scripts/python tools/feed.py tests/fixtures/feed_sample.json`. It prints added, duplicate and filtered. Skip the sample gigs on the dashboard afterwards.
+3. In feeder, make a routine from the feeder notes. It saves posts to `feed_out/posts.json` and never sees the key.
+4. Let Windows send that file every 15 minutes. In Command Prompt, with REPO replaced by this folder's full path:
+   ```
+   schtasks /Create /TN "GIGBOT feed" /SC MINUTE /MO 15 /TR "\"REPO\.venv\Scripts\pythonw.exe\" \"REPO\tools\feed.py\""
+   ```
+
+`feed_out/feed.log` shows every result. Settings on the dashboard shows when the feeder was last seen. To stop it: `schtasks /Delete /TN "GIGBOT feed"`.
+
+## Update the Pi
+
+```bash
+cd ~/gigbot && git pull && .venv/bin/pip install -r requirements.txt
+sudo systemctl restart gigbot && systemctl --user restart gigbot-kiosk
+```
+
+Back up the data:
+
+```bash
+.venv/bin/python -c "import sqlite3;sqlite3.connect('gigbot.db').backup(sqlite3.connect('gigbot-backup.db'))"
+```
+
+## Adding a new source
+
+1. Create `app/sources/NAME.py` with `fetch(cfg)` that returns a list of `Post`, and `routes(cfg)` that returns `[("NAME", fetch)]`. Raise `SourceBlocked`, `SourceDown` or `SourceUnconfigured` when it fails. With several routes, the first one that works is used.
+2. Set a stable `source_id`. Dedupe depends on it.
+3. Pick a `kind`: `dm`, `bid` or `apply`. If none fits, add one entry to `KINDS` in `app/kinds.py` with a prompt, a cleaner, labels and a color.
+4. Put anything worth showing in `label` and `tags`. Set `reject` for rules only this source has.
+5. Add it to `SOURCES` in `app/sources/__init__.py`. Add a settings class to `Sources` in `app/config.py` and a `[sources.NAME]` section to `config.example.toml`, with at least `enabled` and `max_age_hours`.
+6. Save a real response in `tests/fixtures/` and test the field mapping.
+7. Run `python -m app.probe`, then `python -m app.scanner --once --no-llm`.
+
+Discord and both dashboards need no changes. If data is sent to GIGBOT instead of fetched, build a `Post` in a route and call `scanner.ingest`, the way `/api/paste` does.

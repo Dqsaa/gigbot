@@ -1,0 +1,8 @@
+<form class="edit" hx-post="/gigs/{{ gig.id }}/message" hx-target="#card-{{ gig.id }}" hx-swap="outerHTML">
+  <textarea name="message" rows="7" maxlength="2000" aria-label="Message" autofocus>{{ gig.message or "" }}</textarea>
+  <div class="btns">
+    <button class="btn b1">SAVE</button>
+    <button class="btn b3" type="button" hx-get="/gigs/{{ gig.id }}/card" hx-target="#card-{{ gig.id }}"
+            hx-swap="outerHTML">CANCEL</button>
+  </div>
+</form>

@@ -1,0 +1,10 @@
+{
+  "source_pay": "",
+  "tags": "[]",
+  "bonus": 0,
+  "kind": "dm",
+  "label": "r/forhire",
+  "title": "[Hiring] Fix my Python scraper, $70",
+  "author": "sample_client",
+  "body": "My price scraper stopped working after the shop changed its site. It reads about 300 products and writes a CSV. Budget is $70. Please tell me how you would find the problem, and start your message with the word RUBRIC."
+}

@@ -1,0 +1,36 @@
+<div id="board" hx-get="/partials/board?tab={{ tab }}&open={{ open_id }}" hx-trigger="every 30s, refresh from:body"
+     hx-swap="outerHTML" data-tab="{{ tab }}">
+<div class="top">
+  <a class="logo" href="/">GIGBOT</a>
+  <div class="right">
+    <div class="blink">▶ {% if scanning %}SCANNING...{% else %}NEXT SCAN <span data-next="{{ next_scan }}">--:--:--</span>{% endif %}</div>
+    <button class="scan" hx-post="/scan" hx-swap="none">SCAN NOW</button>
+    <a class="scan gear" href="/settings" aria-label="Settings">⚙</a>
+  </div>
+</div>
+<div class="grid">
+  <div class="side">
+    {% for label, value, to in [("NEW GIGS", stats.new|pad, "new"), ("DMS SENT", stats.sent|pad, "sent"),
+                                ("REPLIES", stats.replied|pad, "replied"), ("STREAK", stats.streak ~ "D", "sent")] %}
+    <button class="st" hx-get="/partials/board?tab={{ to }}" hx-target="#board" hx-swap="outerHTML">
+      <span class="l">{{ label }}</span><span class="v">{{ value }}</span>
+      {% if label == "DMS SENT" %}<span class="goal">TODAY {{ stats.today }}/{{ cfg.dm.daily_goal }}</span>{% endif %}
+    </button>
+    {% endfor %}
+  </div>
+  <div class="main">
+    <div class="tabs">
+      {% for name, count in [("new", stats.new), ("sent", stats.sent), ("replied", stats.replied)] %}
+      <button class="tab{{ ' on' if tab == name }}" hx-get="/partials/board?tab={{ name }}" hx-target="#board"
+              hx-swap="outerHTML" {% if tab == name %}aria-current="page"{% endif %}>{{ name|upper }} {{ count }}</button>
+      {% endfor %}
+    </div>
+    <div class="list">
+      {% for gig in gigs %}{% include "_card.html" %}{% else %}
+      <div class="empty">no gigs yet · next scan soon</div>
+      {% endfor %}
+    </div>
+    <div class="hint">tap a gig to open it{% if tab == "new" %} · swipe left to skip{% endif %}</div>
+  </div>
+</div>
+</div>

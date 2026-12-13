@@ -1,0 +1,6 @@
+<div class="btns">
+  {% for reason in SKIP_REASONS %}
+  <button class="btn b3 reason" hx-post="/gigs/{{ gig.id }}/skip" hx-vals='{"reason": "{{ reason }}"}' hx-swap="none">{{ reason }}</button>
+  {% endfor %}
+  <button class="btn b2 reason" hx-get="/gigs/{{ gig.id }}/card" hx-target="#card-{{ gig.id }}" hx-swap="outerHTML">BACK</button>
+</div>

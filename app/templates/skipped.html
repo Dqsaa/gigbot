@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page">
+  <div class="top"><a class="logo" href="/">GIGBOT</a><a class="btn b2" href="/settings">BACK</a></div>
+  <h2>SKIPPED</h2>
+  {% for gig in gigs %}
+  <article class="card b">
+    <div class="row"><span class="tag">FIT {{ gig.score or 0 }}</span><span class="tag s">{{ gig.label }}</span>
+      <span class="tag y">{{ gig.skip_reason|upper }}</span><span class="age">{{ gig.skipped_at|ago }}</span></div>
+    <a class="t" href="{{ gig.url }}" target="_blank" rel="noopener noreferrer">{{ gig.title }}</a>
+  </article>
+  {% else %}<p>Nothing skipped yet.</p>{% endfor %}
+</div>
+{% endblock %}

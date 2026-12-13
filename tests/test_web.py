@@ -1,0 +1,309 @@
+import json
+import re
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import config, db, llm, main, notify
+from tests.helpers import FakeClaude, bid, fit, reddit, reply
+
+
+@pytest.fixture(autouse=True)
+def quiet_background(monkeypatch):
+    monkeypatch.setattr(main, "kick_processing", lambda: None)
+    main._wrong_pins.update(count=0, until=0.0)
+
+
+@pytest.fixture
+def local():
+    """The Pi's own screen."""
+    return TestClient(main.app, client=("127.0.0.1", 5000), base_url="http://127.0.0.1:8080")
+
+
+@pytest.fixture
+def phone(monkeypatch):
+    monkeypatch.setenv("DASHBOARD_PIN", "123456")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 64)
+    return TestClient(main.app, client=("192.168.1.30", 5000), base_url="http://192.168.1.50:8080",
+                      follow_redirects=False)
+
+
+def events(response):
+    return json.loads(response.headers["hx-trigger"])
+
+
+# Access
+
+def test_no_pin_means_no_outside_access():
+    outside = TestClient(main.app, client=("192.168.1.30", 5000))
+    for path in ("/", "/kiosk", "/settings", "/paste", "/login", "/partials/board"):
+        assert outside.get(path).status_code == 403, path
+    assert outside.post("/scan").status_code == 403
+    assert outside.get("/health").json() == {"ok": True}
+
+
+def test_pin_login(phone, monkeypatch):
+    assert phone.get("/").headers["location"] == "/login"
+    assert phone.get("/partials/board", headers={"HX-Request": "true"}).headers["hx-redirect"] == "/login"
+    fit(reddit(1))
+    assert phone.post("/gigs/1/skip").headers["location"] == "/login" and db.gig(1)["status"] == "new"
+    assert "WRONG PIN" in phone.post("/login", data={"pin": "000000"}).text
+    assert phone.post("/login", data={"pin": "123456"}).headers["location"] == "/"
+    assert phone.get("/").status_code == 200
+    monkeypatch.setenv("DASHBOARD_PIN", "999999")  # a new PIN logs everyone out
+    assert phone.get("/").status_code == 303
+
+
+def test_lockout(phone, monkeypatch):
+    for _ in range(5):
+        phone.post("/login", data={"pin": "0"})
+    assert "TOO MANY" in phone.post("/login", data={"pin": "123456"}).text
+    assert phone.get("/").status_code == 303
+    monkeypatch.setattr(main.time, "monotonic", lambda now=time.monotonic(): now + 61)
+    assert phone.post("/login", data={"pin": "123456"}).status_code == 303
+
+
+def test_other_websites_cannot_press_buttons(local):
+    fit(reddit(1))
+    assert local.post("/gigs/1/skip", headers={"Origin": "https://evil.test"}).status_code == 403
+    assert local.post("/gigs/1/skip", headers={"Origin": "null"}).status_code == 403
+    assert db.gig(1)["status"] == "new"
+    assert local.post("/gigs/1/skip", headers={"Origin": "http://127.0.0.1:8080"}).status_code == 204
+
+
+def test_local_access_needs_a_local_host_name():
+    rebound = TestClient(main.app, client=("127.0.0.1", 5000), base_url="http://evil.test:8080")
+    assert rebound.get("/").status_code == 403
+
+
+# Pages
+
+def test_every_page_renders_empty_and_full(local):
+    paths = ["/", "/?tab=sent", "/?tab=replied", "/?tab=nonsense&open=99", "/kiosk", "/partials/kiosk", "/kiosk/menu",
+             "/settings", "/skipped", "/paste", "/login"]
+    for path in paths:
+        assert local.get(path).status_code == 200, path
+    fit(reddit(1))
+    fit(bid(1))
+    fit(reddit(2), message=None, draft_attempts=3)
+    db.mark_sent(1, int(time.time()))
+    for path in paths:
+        assert local.get(path).status_code == 200, path
+    assert "Draft failed" in local.get("/?open=3").text
+
+
+def test_board_shows_counts_tags_and_one_open_card(local):
+    fit(reddit(1))
+    fit(bid(1), score=91)
+    html = local.get("/").text
+    assert "NEW 2" in html and "4 BIDS" in html and "FIT 91" in html and "REDO BID" in html
+    assert html.count("COPY + OPEN") == 1
+    assert "TODAY 0/2" in html
+
+
+def test_untrusted_text_is_escaped(local):
+    fit(reddit(1, title='[Hiring] <script>alert(1)</script> "x" python'), message='"><img src=x onerror=alert(1)>')
+    db.update(1, reason="<b>bold</b>", pay="<i>")
+    for path in ("/", "/kiosk", "/gigs/1/edit"):
+        html = local.get(path).text
+        assert "<script>alert" not in html and "<img src=x" not in html and "<i>" not in html
+
+
+def test_unknown_source_and_kind_apply_needs_no_template_change(local):
+    post = bid(1, title="Campus job")
+    post.source, post.kind, post.label, post.tags = "handshake", "apply", "Handshake", ["CAMPUS"]
+    fit(post, message=None)
+    for path in ("/", "/kiosk"):
+        html = local.get(path).text
+        assert "Handshake" in html and "CAMPUS" in html and "Good fit." in html and "REDO" not in html
+
+
+# Kiosk
+
+def test_kiosk_paging(local):
+    for i in range(3):
+        fit(reddit(i))
+    first = local.get("/kiosk").text
+    assert "1/3 ›" in first and 'data-previous="0"' in first and 'data-next-gig="2"' in first
+    middle = local.get("/partials/kiosk?id=2").text
+    assert "2/3 ›" in middle and 'data-previous="3"' in middle and 'data-next-gig="1"' in middle
+    last = local.get("/partials/kiosk?id=1").text
+    assert "3/3<" in last and 'data-next-gig="0"' in last
+    db.update(1, status="skipped")
+    assert "2/2<" in local.get("/partials/kiosk?id=1&i=2").text  # gone, so the nearest one
+    assert "FIT" in local.get("/partials/kiosk?id=999&i=-5").text
+
+
+def test_kiosk_menu_qr_has_no_pin(local, monkeypatch, cfg):
+    monkeypatch.setenv("DASHBOARD_PIN", "987654")
+    cfg.dashboard.public_url = "http://pi.test:8080/"
+    config.save(cfg)
+    made = []
+    real = main.segno.make
+    monkeypatch.setattr(main.segno, "make", lambda text, **kw: (made.append(text), real(text, **kw))[1])
+    html = local.get("/kiosk/menu").text
+    assert made == ["http://pi.test:8080/"] and "987654" not in html and "<svg" in html
+    assert "REDDIT FED NEVER" in html
+    db.source_ok("feeder", int(time.time()) - 300)
+    assert "REDDIT FED 5M AGO" in local.get("/kiosk/menu").text
+
+
+# Actions
+
+def test_send_marks_sent_only_if_discord_took_it(local, monkeypatch):
+    fit(reddit(1))
+    monkeypatch.setattr(notify, "post", lambda payload: ("stop", "webhook is missing or was deleted"))
+    r = local.post("/gigs/1/send")
+    assert "NOT SENT" in events(r)["toast"] and "refresh" not in events(r)
+    assert db.gig(1)["status"] == "new"
+    monkeypatch.setattr(notify, "post", lambda payload: ("sent", ""))
+    assert events(local.post("/gigs/1/send"))["refresh"] is True
+    first = db.gig(1)["sent_at"]
+    assert db.gig(1)["status"] == "sent"
+    db.update(1, sent_at=first - 100)
+    local.post("/gigs/1/send")
+    assert db.gig(1)["sent_at"] == first - 100
+
+
+def test_open_skip_and_reply(local):
+    fit(reddit(1))
+    fit(reddit(2))
+    local.post("/gigs/1/opened")
+    local.post("/gigs/1/replied")
+    assert db.gig(1)["status"] == "sent" and db.gig(1)["replied_at"]
+    assert "UNDO REPLY" in local.get("/?tab=replied").text
+    local.post("/gigs/1/replied")
+    assert db.gig(1)["replied_at"] is None
+    local.post("/gigs/2/skip", data={"reason": "LOW PAY"})
+    assert db.gig(2)["skip_reason"] == "LOW PAY" and "LOW PAY" in local.get("/skipped").text
+    local.post("/gigs/1/skip")  # a sent gig cannot be skipped by a late tap
+    assert db.gig(1)["status"] == "sent"
+
+
+def test_actions_on_missing_or_hidden_gigs(local):
+    db.add(reddit(1), "no keyword", int(time.time()))
+    for path in ("send", "opened", "redo", "skip", "replied", "message"):
+        assert local.post(f"/gigs/1/{path}").status_code == 404, path
+        assert local.post(f"/gigs/77/{path}").status_code == 404, path
+
+
+def test_redo(local, monkeypatch, cfg):
+    fit(reddit(1), message="Old text")
+    fake = FakeClaude(lambda request: reply("Brand new text"))
+    monkeypatch.setattr(llm, "make_client", lambda: fake)
+    assert events(local.post("/gigs/1/redo"))["toast"] == "NEW DRAFT READY"
+    assert db.gig(1)["message"].startswith("Brand new text")
+    assert "Old text" in fake.requests[0]["messages"][0]["content"]
+    cfg.llm.monthly_budget_usd = 0.0
+    config.save(cfg)
+    assert events(local.post("/gigs/1/redo"))["toast"] == "BUDGET HIT"
+    assert db.gig(1)["message"].startswith("Brand new text") and len(fake.requests) == 1
+
+
+def test_editing_cleans_by_kind(local):
+    fit(reddit(1))
+    fit(bid(1))
+    r = local.post("/gigs/1/message", data={"message": "My own - text"})
+    assert db.gig(1)["message"] == "My own, text\nText me at 000 000 0000"
+    assert "CLEANED" in events(r)["toast"] and 'id="card-1"' in r.text
+    local.post("/gigs/2/message", data={"message": "I can fix it. Is it urgent? Email me at a@b.com."})
+    assert db.gig(2)["message"] == "I can fix it. Is it urgent?"
+    r = local.post("/gigs/2/message", data={"message": "a@b.com"})
+    assert "NOT SAVED" in events(r)["toast"] and db.gig(2)["message"] == "I can fix it. Is it urgent?"
+
+
+def test_scan_button(local, monkeypatch):
+    ran = []
+    monkeypatch.setattr(main, "scan_job", lambda: ran.append(1))
+    assert events(local.post("/scan"))["toast"] == "SCANNING..."
+    with main.scanner.SCAN_LOCK:
+        assert events(local.post("/scan"))["toast"] == "ALREADY SCANNING"
+        assert "SCANNING" in local.get("/kiosk").text
+    time.sleep(0.05)
+    assert ran == [1]
+
+
+# Schedule
+
+def test_restart_keeps_the_schedule(cfg):
+    now = int(time.time())
+    db.set_meta("last_scan_at", now - 3600)
+    main.schedule_scan()
+    job = main.scheduler.get_job("scan")
+    assert abs(job.trigger.run_date.timestamp() - (now + 3600)) <= 1
+    db.set_meta("last_scan_at", now - 99999)
+    main.schedule_scan()
+    assert main.scheduler.get_jobs()[-1].trigger.run_date.timestamp() == pytest.approx(now + 10, abs=2)
+
+
+def test_a_crashing_scan_waits_a_full_interval(monkeypatch, cfg):
+    monkeypatch.setattr(main.scanner, "run_scan", lambda: 1 / 0)
+    main.scan_job()
+    assert main.next_scan_at(cfg) >= time.time() + 7190
+
+
+# Settings and paste page
+
+def form_values(html):
+    values = dict(re.findall(r'<input name="(\w+)" value="([^"]*)"', html))
+    values |= dict(re.findall(r'<textarea name="(\w+)"[^>]*>([^<]*)<', html))
+    return values
+
+
+def test_settings_round_trip(local, cfg):
+    form = form_values(local.get("/settings").text)
+    assert len(form) == len(main.EDITABLE) - 2  # all but the two checkboxes
+    assert local.post("/settings", data=form, follow_redirects=False).headers["location"] == "/settings?saved=1"
+    assert config.load() == cfg
+    form |= {"queries": "python\n\n  go bot \n", "min_bid_score": "70", "sound": "on", "monthly_budget_usd": "7.5"}
+    local.post("/settings", data=form)
+    new = config.load()
+    assert new.sources.freelancer.queries == ["python", "go bot"]
+    assert (new.discord.min_bid_score, new.dashboard.sound, new.llm.monthly_budget_usd) == (70, True, 7.5)
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"phone": "000-000-0000"}, "dm.phone"), ({"interval_minutes": "soon"}, "interval_minutes"),
+    ({"draft_model": "mystery"}, "no price"), ({"keywords": ""}, "keywords"),
+])
+def test_bad_settings_change_nothing(local, cfg, change, message):
+    form = form_values(local.get("/settings").text) | {"daily_goal": "9"} | change
+    html = local.post("/settings", data=form).text
+    assert "NOT SAVED" in html and message in html and 'value="9"' in html
+    assert config.load() == cfg
+
+
+def test_settings_never_show_secrets(local, monkeypatch):
+    for name in ("ANTHROPIC_API_KEY", "DISCORD_WEBHOOK_URL", "GIGBOT_PASTE_KEY", "DASHBOARD_PIN"):
+        monkeypatch.setenv(name, f"secret-{name}")
+    assert "secret-" not in local.get("/settings").text
+
+
+def paste(**kw):
+    return {"url": "https://www.reddit.com/r/forhire/comments/1xyz/a/", "title": "Odd title", "body": "b",
+            "author": "ann", "sub": "forhire", "posted_at": ""} | kw
+
+
+def test_paste_page(local):
+    assert local.post("/paste", data=paste(), follow_redirects=False).status_code == 303
+    row = db.gig(1)
+    assert (row["source"], row["source_id"], row["status"], row["manual"]) == ("reddit", "t3_1xyz", "matched", 1)
+    assert "Already have this one" in local.post("/paste", data=paste()).text
+
+
+def test_paste_share_link_and_other_sites(local):
+    share = "https://www.reddit.com/r/forhire/s/AbC123"
+    local.post("/paste", data=paste(url=share))
+    local.post("/paste", data=paste(url=share.replace("AbC", "ZzZ")))  # same author and title
+    assert db.gig(1)["source"] == "paste" and db.gig(1)["kind"] == "dm" and db.gig(2) is None
+    local.post("/paste", data=paste(url="https://jobs.example.com/1", author="", sub=""))
+    assert (db.gig(2)["kind"], db.gig(2)["label"]) == ("apply", "jobs.example.com")
+
+
+@pytest.mark.parametrize("change", [{"url": "javascript:alert(1)"}, {"url": "nope"}, {"author": ""}, {"sub": "a b"},
+                                    {"title": ""}, {"posted_at": "yesterday"}])
+def test_paste_page_errors_keep_the_text(local, change):
+    html = local.post("/paste", data=paste(body="my long text", **change)).text
+    assert 'role="alert"' in html and "my long text" in html
+    assert db.gig(1) is None

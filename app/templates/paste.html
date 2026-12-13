@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page">
+  <div class="top"><a class="logo" href="/">GIGBOT</a><a class="btn b2" href="/">BACK</a></div>
+  <h2>PASTE A POST</h2>
+  {% if error %}<p class="error" role="alert">{{ error }}
+    {% if duplicate %}{% if duplicate.status in ("new", "sent") %}
+    <a href="/?tab={{ duplicate.status }}&open={{ duplicate.id }}">Open it</a>{% else %}It is {{ duplicate.status }}.{% endif %}{% endif %}</p>{% endif %}
+  <form method="post" action="/paste">
+    <label>Link<input name="url" type="url" value="{{ v.url }}" required></label>
+    <label>Title<input name="title" value="{{ v.title }}" maxlength="300" required></label>
+    <label>Post text<textarea name="body" rows="8">{{ v.body }}</textarea></label>
+    <label>Author<small>needed for Reddit, so the DM link works</small><input name="author" value="{{ v.author }}" autocapitalize="off"></label>
+    <label>Sub<small>needed for Reddit, such as forhire</small><input name="sub" value="{{ v.sub }}" autocapitalize="off"></label>
+    <label>Posted at<small>optional, such as 2026-12-13T14:05</small><input name="posted_at" value="{{ v.posted_at }}"></label>
+    <div class="btns"><button class="btn b1">ADD GIG</button></div>
+  </form>
+</div>
+{% endblock %}

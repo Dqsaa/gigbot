@@ -1,0 +1,13 @@
+# User service for the Pi screen, the same way voiceorb runs. Only one of them can own the screen.
+[Unit]
+Description=GIGBOT screen
+Conflicts=voiceorb.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/gigbot/deploy/kiosk.sh
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

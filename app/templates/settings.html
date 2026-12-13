@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% macro field(name, label, note="", type="text") %}
+<label>{{ label }}{% if note %}<small>{{ note }}</small>{% endif %}
+  <input name="{{ name }}" value="{{ v[name] }}" type="{{ type }}" {% if type == "number" %}step="any"{% endif %}></label>
+{% endmacro %}
+{% macro area(name, label, note) %}
+<label>{{ label }}<small>{{ note }}</small>
+  <textarea name="{{ name }}" rows="6" spellcheck="false">{{ v[name] }}</textarea></label>
+{% endmacro %}
+{% macro check(name, label) %}
+<label class="check"><input type="checkbox" name="{{ name }}" {% if v[name] and v[name] != "" %}checked{% endif %}> {{ label }}</label>
+{% endmacro %}
+{% block content %}
+<div class="page">
+  <div class="top"><a class="logo" href="/">GIGBOT</a><a class="btn b2" href="/">BACK</a></div>
+  {% if error %}<p class="error" role="alert">NOT SAVED. {{ error }}</p>{% endif %}
+  {% if saved %}<p class="ok" role="status">SAVED</p>{% endif %}
+
+  <h2>API SPEND</h2>
+  <p class="big">${{ "%.2f"|format(spend) }} of ${{ "%.2f"|format(cfg.llm.monthly_budget_usd) }} this month</p>
+
+  <h2>SOURCES</h2>
+  <table>
+    {% for name in ["freelancer", "feeder", "rss", "api", "browser"] %}{% set h = health.get(name) %}
+    {% set late = name == "feeder" and h and h.last_ok_at and now - h.last_ok_at > 6 * 3600 %}
+    <tr{% if late %} class="late"{% endif %}><th>{{ name|upper }}</th><td>{{ (h.status if h else "not seen yet")|upper }}</td>
+      <td>{% if h and h.last_ok_at %}last seen {{ h.last_ok_at|ago }}{% endif %} {{ h.last_error or "" if h }}</td></tr>
+    {% endfor %}
+    <tr><th>LAST SCAN</th><td colspan="2">{{ last_summary }}</td></tr>
+    {% if discord_error %}<tr class="late"><th>DISCORD</th><td colspan="2">{{ discord_error }}</td></tr>{% endif %}
+  </table>
+
+  <div class="btns"><a class="btn b1" href="/paste">PASTE A POST</a><a class="btn b3" href="/skipped">SKIPPED</a></div>
+
+  <form method="post" action="/settings">
+    <h2>FREELANCER</h2>
+    {{ area("queries", "Searches", "one per line") }}
+    {{ field("max_bids", "Most bids a project may have", "", "number") }}
+    {{ field("min_bid_score", "Lowest bid score sent to Discord", "lower ones stay on the dashboard", "number") }}
+    <h2>REDDIT</h2>
+    {{ area("subs", "Subs", "one per line. Only for the direct routes. The feeder's list is in its feeder prompt.") }}
+    <h2>FILTERS</h2>
+    {{ area("keywords", "Keywords", "one per line. A trailing * matches any ending.") }}
+    <h2>MESSAGES</h2>
+    {{ field("phone", "Phone for DMs", "digits and spaces, no dashes. Never used in bids.") }}
+    {{ field("daily_goal", "Daily goal", "", "number") }}
+    <h2>SCHEDULE</h2>
+    {{ field("interval_minutes", "Minutes between scans", "30 or more", "number") }}
+    {{ field("quiet_start", "Quiet hours start", "HH:MM") }}
+    {{ field("quiet_end", "Quiet hours end", "HH:MM") }}
+    {{ check("here_for_90_plus", "Use @here for fits of 90 or more") }}
+    {{ check("sound", "Blip on the Pi when a new gig arrives") }}
+    <h2>CLAUDE</h2>
+    {{ field("monthly_budget_usd", "Monthly budget in USD", "Claude stops when it is reached", "number") }}
+    {{ field("screen_model", "Screening model", "needs a price in config.toml") }}
+    {{ field("draft_model", "Draft model", "needs a price in config.toml") }}
+    <div class="btns"><button class="btn b1">SAVE</button></div>
+  </form>
+</div>
+{% endblock %}
