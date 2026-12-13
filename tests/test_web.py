@@ -153,11 +153,11 @@ def test_kiosk_menu_qr_has_no_pin(local, monkeypatch, cfg):
 
 def test_send_marks_sent_only_if_discord_took_it(local, monkeypatch):
     fit(reddit(1))
-    monkeypatch.setattr(notify, "post", lambda payload: ("stop", "webhook is missing or was deleted"))
+    monkeypatch.setattr(notify, "post", lambda payload, *a, **k: ("stop", "webhook is missing or was deleted", {}))
     r = local.post("/gigs/1/send")
     assert "NOT SENT" in events(r)["toast"] and "refresh" not in events(r)
     assert db.gig(1)["status"] == "new"
-    monkeypatch.setattr(notify, "post", lambda payload: ("sent", ""))
+    monkeypatch.setattr(notify, "post", lambda payload, *a, **k: ("sent", "", {"channel_id": "t1"}))
     assert events(local.post("/gigs/1/send"))["refresh"] is True
     first = db.gig(1)["sent_at"]
     assert db.gig(1)["status"] == "sent"
@@ -283,7 +283,7 @@ def test_bad_settings_change_nothing(local, cfg, change, message):
 
 
 def test_settings_never_show_secrets(local, monkeypatch):
-    for name in ("ANTHROPIC_API_KEY", "DISCORD_WEBHOOK_URL", "GIGBOT_PASTE_KEY", "DASHBOARD_PIN"):
+    for name in ("ANTHROPIC_API_KEY", "DISCORD_WEBHOOK_URL", "DISCORD_STATUS_WEBHOOK_URL", "GIGBOT_PASTE_KEY", "DASHBOARD_PIN"):
         monkeypatch.setenv(name, f"secret-{name}")
     assert "secret-" not in local.get("/settings").text
 

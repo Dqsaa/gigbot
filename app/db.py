@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS gigs (
   posted_at INTEGER, found_at INTEGER, source_pay TEXT, bonus INTEGER NOT NULL DEFAULT 0,
   manual INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, reject_reason TEXT, score INTEGER, reason TEXT, pay TEXT,
   message TEXT, screen_attempts INTEGER NOT NULL DEFAULT 0, draft_attempts INTEGER NOT NULL DEFAULT 0,
-  discord_status TEXT NOT NULL DEFAULT 'none', sent_at INTEGER, replied_at INTEGER, skipped_at INTEGER,
+  discord_status TEXT NOT NULL DEFAULT 'none', discord_thread TEXT, sent_at INTEGER, replied_at INTEGER, skipped_at INTEGER,
   skip_reason TEXT, UNIQUE (source, source_id));
 CREATE INDEX IF NOT EXISTS gigs_status ON gigs (status);
 CREATE INDEX IF NOT EXISTS gigs_content_key ON gigs (content_key);
@@ -53,6 +53,8 @@ def connect():
             if file not in _ready:
                 con.execute("PRAGMA journal_mode=WAL")
                 con.executescript(SCHEMA)
+                if "discord_thread" not in [r["name"] for r in con.execute("PRAGMA table_info(gigs)")]:
+                    con.execute("ALTER TABLE gigs ADD COLUMN discord_thread TEXT")  # databases from before forums
                 _ready.add(file)
         con.execute("BEGIN IMMEDIATE")
         try:

@@ -46,6 +46,12 @@ quiet_end = "08:00"
 here_for_90_plus = false
 min_bid_score = 80          # lower bids show on the dashboard only
 
+[discord.tags]              # forum tag ids, in quotes. Blank means no tag. README says how to copy them
+reddit_dm = ""
+freelancer_bid = ""
+apply = ""
+fit_90_plus = ""
+
 [dashboard]
 host = "0.0.0.0"
 port = 8080

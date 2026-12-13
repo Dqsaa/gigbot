@@ -12,15 +12,16 @@ class Kind:
     prompt: str | None = None  # None means no drafted message
     finish: Callable = lambda raw, cfg: (raw or "").strip() or None
     noun: str = ""  # "REDO DM"
+    tag: str = ""  # which of discord.tags the forum post gets
     silent_at_night: bool = False  # send during quiet hours without a sound, instead of waiting
     needs_min_score: bool = False  # drafted and sent to Discord only from discord.min_bid_score up
-    to_person: bool = False  # action_url is the poster's profile, so Discord also shows TO and the post link
+    to_person: bool = False  # action_url is the poster's profile, so Discord also shows the name and the post link
 
 
 KINDS = {
     "dm": Kind("Message u/{author}", 0xFF2BD6, prompts.DM, lambda raw, cfg: text.finish_dm(raw, cfg.dm.phone), "DM",
-               to_person=True),
+               tag="reddit_dm", to_person=True),
     "bid": Kind("Open project", 0x39FF14, prompts.BID, lambda raw, cfg: text.finish_bid(raw), "BID",
-                silent_at_night=True, needs_min_score=True),
-    "apply": Kind("Apply here", 0x00E5FF),
+                tag="freelancer_bid", silent_at_night=True, needs_min_score=True),
+    "apply": Kind("Apply here", 0x00E5FF, tag="apply"),
 }

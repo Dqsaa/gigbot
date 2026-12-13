@@ -78,11 +78,21 @@ class Llm:
 
 
 @dataclass
+class DiscordTags:
+    """Forum tag ids. Blank means no tag. A webhook cannot look these up."""
+    reddit_dm: str = ""
+    freelancer_bid: str = ""
+    apply: str = ""
+    fit_90_plus: str = ""
+
+
+@dataclass
 class Discord:
     quiet_start: str = "23:00"
     quiet_end: str = "08:00"
     here_for_90_plus: bool = False
     min_bid_score: int = 80
+    tags: DiscordTags = field(default_factory=DiscordTags)
 
 
 @dataclass
@@ -181,6 +191,9 @@ def validate(cfg):
         except ValueError:
             raise ConfigError(f"discord.{key}: use HH:MM, such as 23:00") from None
     need(0 <= cfg.discord.min_bid_score <= 100, "discord.min_bid_score: must be 0 to 100")
+    for f in fields(cfg.discord.tags):
+        need(re.fullmatch(r"\d{15,22}|", getattr(cfg.discord.tags, f.name)),
+             f"discord.tags.{f.name}: must be the tag's id, a long number in quotes")
     need(0 < cfg.dashboard.port < 65536, "dashboard.port: must be 1 to 65535")
     return cfg
 

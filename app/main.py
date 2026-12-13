@@ -58,9 +58,12 @@ def scan_job():
     try:
         if scanner.run_scan() == "busy":
             return
-    except Exception:
+    except Exception as e:
         log.exception("scan failed")
+        notify.alert(config.load(), "scan", f"A scan crashed: {type(e).__name__}. See the Pi's log.")
         db.set_meta("last_scan_at", int(time.time()))  # wait a full interval before trying again
+    else:
+        notify.alert(config.load(), "scan", "")
     schedule_scan()
 
 

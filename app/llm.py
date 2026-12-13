@@ -25,11 +25,14 @@ class BudgetExceeded(Exception):
 
 
 class Unavailable(Exception):
-    """The API could not answer, so stop for now. bad_request means this gig may be the cause."""
+    """The API could not answer, so stop for now.
 
-    def __init__(self, message, bad_request=False):
+    bad_request: this gig may be the cause. needs_owner: it will not fix itself, such as a bad key.
+    """
+
+    def __init__(self, message, bad_request=False, needs_owner=False):
         super().__init__(message)
-        self.bad_request = bad_request
+        self.bad_request, self.needs_owner = bad_request, needs_owner
 
 
 class Refused(Exception):
@@ -39,7 +42,7 @@ class Refused(Exception):
 def make_client():
     key = config.secret("ANTHROPIC_API_KEY")
     if not key:
-        raise Unavailable("no ANTHROPIC_API_KEY")
+        raise Unavailable("no ANTHROPIC_API_KEY", needs_owner=True)
     # No SDK retries: a hidden retry would be a cost we never logged. The next scan is the retry.
     return anthropic.Anthropic(api_key=key, max_retries=0, timeout=60)
 
@@ -68,7 +71,8 @@ def _call(cfg, purpose, gig_id, model, system, user, max_tokens, output_config):
             raise Unavailable(type(e).__name__) from None
         except anthropic.APIStatusError as e:
             db.log_call(gig_id, purpose, model, 0, 0, 0, error=f"HTTP {e.status_code}")
-            raise Unavailable(f"HTTP {e.status_code}: {str(e)[:200]}", e.status_code == 400) from None
+            raise Unavailable(f"HTTP {e.status_code}: {str(e)[:200]}", e.status_code == 400,
+                              e.status_code in (400, 401, 403, 404)) from None
         used, stop = reply.usage, reply.stop_reason
         db.log_call(gig_id, purpose, model, used.input_tokens, used.output_tokens,
                     cost(cfg, model, used.input_tokens, used.output_tokens),

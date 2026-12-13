@@ -13,6 +13,7 @@ def test_example_loads(cfg):
 def test_save_then_load_is_identical(cfg):
     cfg.filters.keywords = ['we"ird\\', "café", "sql"]
     cfg.sources.reddit.subs = ["forhire"]
+    cfg.discord.tags.apply = "123456789012345678"
     config.save(cfg)
     assert config.load() == cfg
 
@@ -32,6 +33,7 @@ def test_save_then_load_is_identical(cfg):
     (lambda c: setattr(c.discord, "quiet_start", "25:00"), "quiet_start"),
     (lambda c: setattr(c.discord, "quiet_end", "8am"), "quiet_end"),
     (lambda c: setattr(c.discord, "min_bid_score", 101), "min_bid_score"),
+    (lambda c: setattr(c.discord.tags, "apply", "Apply"), "discord.tags.apply"),
 ])
 def test_bad_values_name_the_setting(cfg, change, name):
     change(cfg)

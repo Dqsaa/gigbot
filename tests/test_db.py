@@ -100,6 +100,15 @@ def test_old_compose_links_become_profile_links():
     assert db.gig(1)["action_url"] == "https://www.reddit.com/user/some_user/"
 
 
+def test_old_database_gets_the_forum_column(tmp_path, monkeypatch):
+    fit(reddit(1))
+    with db.connect() as con:
+        con.execute("ALTER TABLE gigs DROP COLUMN discord_thread")
+    db._ready.clear()
+    db.update(1, discord_thread="5")
+    assert db.gig(1)["discord_thread"] == "5" and db.gig(1)["status"] == "new"
+
+
 def test_demo_data(cfg, tmp_path, monkeypatch):
     monkeypatch.setenv("GIGBOT_DB", "restored by monkeypatch")
     db.demo(str(tmp_path / "demo.db"))

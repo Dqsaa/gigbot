@@ -37,12 +37,22 @@ GIGBOT_DB=demo.db .venv/Scripts/python -m app.main
 |---|---|
 | GIGBOT_PASTE_KEY | `python -c "import secrets;print(secrets.token_urlsafe(32))"`. Same value on the PC and the Pi |
 | ANTHROPIC_API_KEY | console.anthropic.com. Set a $5 monthly limit there too, as a backstop |
-| DISCORD_WEBHOOK_URL | Discord: channel settings, Integrations, Webhooks |
+| DISCORD_WEBHOOK_URL | Webhook of your Discord **Forum** channel: channel settings, Integrations, Webhooks |
+| DISCORD_STATUS_WEBHOOK_URL | Webhook of a normal text channel, for "GIGBOT online" and errors |
 | DASHBOARD_PIN | 6 digits you pick. Needed to use the dashboard from your phone |
 | SESSION_SECRET | `python -c "import secrets;print(secrets.token_hex(32))"` |
 | GIGBOT_URL | PC only. The Pi's address, such as http://192.168.1.50:8080 |
 
 Never commit `.env` or `config.toml`.
+
+### Discord forum tags (optional)
+
+1. In the forum channel's settings, add the tags `Reddit DM`, `Freelancer bid`, `Apply` and `Fit 90+`.
+2. Turn on Developer Mode in Discord: User Settings, Advanced.
+3. Right click each tag in the forum on desktop and copy its ID. A webhook cannot look these up.
+4. Paste them in `config.toml` under `[discord.tags]`, in quotes.
+
+Blank or wrong IDs only mean posts without tags. A webhook also cannot change tags later or close posts, so posts stay open after you tap SENT or SKIP.
 
 ### Check each part
 
@@ -51,7 +61,7 @@ Never commit `.env` or `config.toml`.
 | `python -m app.probe` | Tests every source and prints matches. No database, no Claude |
 | `python -m app.scanner --once --no-llm` | One scan without Claude |
 | `python -m app.llm --try tests/fixtures/sample_dm.json` | Screens and drafts one sample. Costs about 2 cents. Also `sample_bid.json` and `sample_fulltime.json` |
-| `python -m app.notify --test` | Sends 4 sample messages to Discord |
+| `python -m app.notify --test` | Sends a status message and 3 sample forum posts to Discord |
 
 ## Set up on the Pi
 

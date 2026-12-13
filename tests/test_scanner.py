@@ -19,7 +19,7 @@ def world(monkeypatch):
         screen = {"fit": True, "score": 80, "reason": "Good.", "pay": "$70"}
         sent = []
     w = World()
-    w.sent = []
+    w.sent, w.status = [], []
 
     def answer(request):
         if "output_config" in request and "format" in request["output_config"]:
@@ -40,12 +40,16 @@ def world(monkeypatch):
     monkeypatch.setitem(SOURCES, "freelancer", source("freelancer"))
     monkeypatch.setattr(notify, "is_quiet", lambda cfg, now=None: False)
     monkeypatch.setattr(notify, "sleep", lambda s: None)
-    monkeypatch.setattr(notify, "post", lambda payload: (w.sent.append(payload), ("sent", ""))[1])
+
+    def post(payload, thread=None, webhook="DISCORD_WEBHOOK_URL"):
+        (w.status if "STATUS" in webhook else w.sent).append(payload)
+        return "sent", "", {"channel_id": "t1"}
+    monkeypatch.setattr(notify, "post", post)
     return w
 
 
 def titles(w):
-    return [p["embeds"][0]["title"] for p in w.sent]
+    return [p["thread_name"] for p in w.sent if "thread_name" in p]
 
 
 def test_full_run(cfg, world):
@@ -57,7 +61,7 @@ def test_full_run(cfg, world):
     assert sorted(titles(world)) == ["Python bid", "[Hiring] Python scraper"]
     calls = len(world.claude.requests)
     assert scanner.run_scan(cfg).endswith("matched 0, fits 0")
-    assert len(world.claude.requests) == calls and len(world.sent) == 2
+    assert len(world.claude.requests) == calls and len(world.sent) == 4  # a post and a message each
 
 
 def test_low_bids_stay_on_the_dashboard_only(cfg, world):
@@ -120,6 +124,8 @@ def test_budget_stop_leaves_rows_waiting(cfg, world):
     scanner.process_pending(cfg)
     assert db.gig(1)["status"] == "new" and db.gig(1)["message"] is None
     assert "No draft" in world.sent[0]["embeds"][0]["description"]
+    scanner.process_pending(cfg)
+    assert [s["content"][:27] for s in world.status] == ["The monthly Claude budget i"] * 2  # once per budget
 
 
 def test_manual_posts_are_always_kept(cfg, world):
@@ -169,5 +175,30 @@ def test_made_up_source_needs_no_other_change(cfg, world):
     assert scanner.ingest(post, cfg)[0] == "added"
     assert scanner.process_pending(cfg) == 1
     embed = world.sent[0]["embeds"][0]
-    assert embed["fields"][1]["value"] == "Handshake · CAMPUS"
+    assert embed["description"].startswith("FIT 80 · Handshake · CAMPUS · $70\nGood.\n[Apply here](")
     assert len(world.claude.requests) == 1  # screened, not drafted
+
+
+def test_alerts_go_to_the_status_channel_once(cfg, world, monkeypatch):
+    def down(gig, cfg):
+        raise llm.Unavailable(f"HTTP 401: request {time.time_ns()}", needs_owner=True)
+    real = llm.screen
+    monkeypatch.setattr(llm, "screen", down)
+    world.freelancer = [bid(1)]
+    for _ in range(3):
+        scanner.run_scan(cfg)
+    assert len(world.status) == 1 and "HTTP 401" in world.status[0]["content"] and world.sent == []
+    monkeypatch.setattr(llm, "screen", real)
+    scanner.run_scan(cfg)
+    world.freelancer = base.SourceBlocked("HTTP 403")  # it worked before, so this is news
+    world.reddit = base.SourceBlocked("HTTP 404")
+    scanner.run_scan(cfg)
+    scanner.run_scan(cfg)
+    assert sorted(s["content"] for s in world.status[1:]) == [
+        "freelancer stopped working: HTTP 403", "reddit stopped working: HTTP 404"]
+
+
+def test_routes_that_never_worked_stay_quiet(cfg, world):
+    world.reddit = base.SourceBlocked("HTTP 404")
+    scanner.run_scan(cfg)
+    assert world.status == []

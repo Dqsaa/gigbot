@@ -14,7 +14,7 @@ def isolated(tmp_path, monkeypatch):
     shutil.copy(config.ROOT / "config.example.toml", cfg_file)
     monkeypatch.setenv("GIGBOT_CONFIG", str(cfg_file))
     monkeypatch.setenv("GIGBOT_DB", str(tmp_path / "test.db"))
-    for name in ("GIGBOT_PASTE_KEY", "ANTHROPIC_API_KEY", "DISCORD_WEBHOOK_URL", "DASHBOARD_PIN",
+    for name in ("GIGBOT_PASTE_KEY", "ANTHROPIC_API_KEY", "DISCORD_WEBHOOK_URL", "DISCORD_STATUS_WEBHOOK_URL", "DASHBOARD_PIN",
                  "SESSION_SECRET", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"):
         monkeypatch.setenv(name, "")
     real = socket.socket.connect

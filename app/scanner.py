@@ -66,6 +66,8 @@ def _screen_all(cfg, now):
             continue
         except llm.Unavailable as e:
             log.warning("screening stopped: %s", e)
+            if e.needs_owner:
+                notify.alert(cfg, "claude", f"Claude is not working: {e}")
             if not e.bad_request:
                 break
             # Either this post is the problem or the account is. Count one try, then stop.
@@ -78,6 +80,7 @@ def _screen_all(cfg, now):
                 db.update(gid, **(unscored if manual else dict(status="rejected", reject_reason="screen failed")))
                 fits += bool(manual)
         else:
+            notify.alert(cfg, "claude", "")
             keep = result["fit"] or manual
             db.update(gid, status="new" if keep else "rejected", reject_reason=None if keep else result["reason"],
                       score=result["score"], reason=result["reason"], pay=result["pay"])
@@ -108,6 +111,8 @@ def _draft_all(cfg):
             pass
         except llm.Unavailable as e:
             log.warning("drafting stopped: %s", e)
+            if e.needs_owner:
+                notify.alert(cfg, "claude", f"Claude is not working: {e}")
             if not e.bad_request:
                 return False
             stop = True
@@ -138,8 +143,18 @@ def process_pending(cfg=None):
         fits, budget_hit = _screen_all(cfg, int(time.time()))
         budget_hit = _draft_all(cfg) or budget_hit
         _queue_discord(cfg, budget_hit)
+    if budget_hit:  # once per month and budget
+        key = f"budget {time.strftime('%Y-%m')} {cfg.llm.monthly_budget_usd}"
+        notify.alert(cfg, key, "The monthly Claude budget is used up. Raise it in settings, or wait for next month.")
     notify.flush(cfg)
     return fits
+
+
+def _alert_sources(cfg):
+    """Only for sources that used to work, so the dead Reddit routes stay quiet."""
+    for name, row in db.health().items():
+        broken = row["last_ok_at"] and (row["status"] == "blocked" or row["failures"] >= 3)
+        notify.alert(cfg, f"source {name}", f"{name} stopped working: {row['last_error']}" if broken else "")
 
 
 def run_scan(cfg=None, use_llm=True):
@@ -159,6 +174,7 @@ def run_scan(cfg=None, use_llm=True):
         summary = ", ".join([*parts, f"matched {matched}", f"fits {fits}"])
         db.set_meta("last_scan_at", int(time.time()))
         db.set_meta("last_scan_summary", summary)
+        _alert_sources(cfg)
         log.info("scan: %s", summary)
         return summary
     finally:
