@@ -1,6 +1,7 @@
 import shutil
 import socket
 
+import httpx
 import pytest
 
 from app import config
@@ -29,3 +30,18 @@ def isolated(tmp_path, monkeypatch):
 @pytest.fixture
 def cfg():
     return config.load()
+
+
+@pytest.fixture
+def web(monkeypatch):
+    """web(handler) sends every source request to handler(request) and records the waits."""
+    from app.sources import base
+
+    waits = []
+    monkeypatch.setattr(base, "sleep", waits.append)
+
+    def install(handler):
+        monkeypatch.setattr(base, "client", lambda agent: httpx.Client(
+            transport=httpx.MockTransport(handler), headers={"User-Agent": agent}))
+        return waits
+    return install

@@ -1,0 +1,208 @@
+{
+ "status": "success",
+ "result": {
+  "projects": [
+   {
+    "id": 1,
+    "title": "Fix Python scraper",
+    "status": "active",
+    "seo_url": "python/1",
+    "language": "en",
+    "currency": {
+     "code": "USD",
+     "exchange_rate": 1.0
+    },
+    "description": "Details for Fix Python scraper",
+    "type": "fixed",
+    "budget": {
+     "minimum": 30.0,
+     "maximum": 150.0
+    },
+    "bid_stats": {
+     "bid_count": 3,
+     "bid_avg": 50.0
+    },
+    "time_submitted": 1797146400
+   },
+   {
+    "id": 2,
+    "title": "Excel cleanup",
+    "status": "active",
+    "seo_url": "python/2",
+    "language": "en",
+    "currency": {
+     "code": "INR",
+     "exchange_rate": 0.010826
+    },
+    "description": "Details for Excel cleanup",
+    "type": "fixed",
+    "budget": {
+     "minimum": 2500.0,
+     "maximum": 12500.0
+    },
+    "bid_stats": {
+     "bid_count": 9,
+     "bid_avg": 50.0
+    },
+    "time_submitted": 1797146400
+   },
+   {
+    "id": 3,
+    "title": "Website bug",
+    "status": "active",
+    "seo_url": "python/3",
+    "language": "en",
+    "currency": {
+     "code": "USD",
+     "exchange_rate": 1.0
+    },
+    "description": "Details for Website bug",
+    "type": "fixed",
+    "budget": {
+     "minimum": 30.0,
+     "maximum": 250.0
+    },
+    "bid_stats": {
+     "bid_count": 10,
+     "bid_avg": 50.0
+    },
+    "time_submitted": 1797146400
+   },
+   {
+    "id": 4,
+    "title": "Python hourly",
+    "status": "active",
+    "seo_url": "python/4",
+    "language": "en",
+    "currency": {
+     "code": "INR",
+     "exchange_rate": 0.010826
+    },
+    "description": "Details for Python hourly",
+    "type": "hourly",
+    "budget": {
+     "minimum": 100.0,
+     "maximum": 400.0
+    },
+    "bid_stats": {
+     "bid_count": 1,
+     "bid_avg": 50.0
+    },
+    "time_submitted": 1797146400
+   },
+   {
+    "id": 5,
+    "title": "Data job with no budget",
+    "status": "active",
+    "seo_url": "python/5",
+    "language": "en",
+    "currency": {
+     "code": "USD",
+     "exchange_rate": 1.0
+    },
+    "description": "Details for Data job with no budget",
+    "type": "fixed",
+    "budget": {
+     "minimum": null,
+     "maximum": null
+    },
+    "bid_stats": {
+     "bid_count": 0,
+     "bid_avg": 50.0
+    },
+    "time_submitted": 1797146400
+   },
+   {
+    "id": 6,
+    "title": "Old SQL job",
+    "status": "active",
+    "seo_url": "python/6",
+    "language": "en",
+    "currency": {
+     "code": "USD",
+     "exchange_rate": 1.0
+    },
+    "description": "Details for Old SQL job",
+    "type": "fixed",
+    "budget": {
+     "minimum": 30.0,
+     "maximum": 60.0
+    },
+    "bid_stats": {
+     "bid_count": 2,
+     "bid_avg": 50.0
+    },
+    "time_submitted": 1797124800
+   },
+   {
+    "id": 7,
+    "title": "Python sin ingles",
+    "status": "active",
+    "seo_url": "python/7",
+    "language": "es",
+    "currency": {
+     "code": "USD",
+     "exchange_rate": 1.0
+    },
+    "description": "Details for Python sin ingles",
+    "type": "fixed",
+    "budget": {
+     "minimum": 30.0,
+     "maximum": 60.0
+    },
+    "bid_stats": {
+     "bid_count": 1,
+     "bid_avg": 50.0
+    },
+    "time_submitted": 1797146400
+   },
+   {
+    "id": 8,
+    "title": "API job, bids unknown",
+    "status": "active",
+    "seo_url": "python/8",
+    "language": "en",
+    "currency": {
+     "code": "USD",
+     "exchange_rate": 1.0
+    },
+    "description": "Details for API job, bids unknown",
+    "type": "fixed",
+    "budget": {
+     "minimum": 500.0,
+     "maximum": 900.0
+    },
+    "bid_stats": null,
+    "time_submitted": 1797146400
+   },
+   {
+    "id": 9,
+    "title": "Java hourly",
+    "status": "active",
+    "seo_url": "python/9",
+    "language": "en",
+    "currency": {
+     "code": "USD",
+     "exchange_rate": 1.0
+    },
+    "description": "Details for Java hourly",
+    "type": "hourly",
+    "budget": {
+     "minimum": 20.0,
+     "maximum": null
+    },
+    "bid_stats": {
+     "bid_count": 4,
+     "bid_avg": 50.0
+    },
+    "time_submitted": 1797146400
+   },
+   {
+    "id": 10,
+    "language": "en",
+    "status": "active"
+   }
+  ],
+  "total_count": 10
+ }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand written in Reddit's old RSS format. The live feeds closed in November 2026. -->
+<feed xmlns="http://www.w3.org/2005/Atom"><title>newest submissions : forhire</title>
+<entry><author><name>/u/client_one</name></author><id>t3_aaa111</id><title>[Hiring] Python scraper fix</title>
+<link href="https://www.reddit.com/r/forhire/comments/aaa111/hiring_python_scraper_fix/"/>
+<published>2026-12-13T12:00:00+00:00</published>
+<content type="html">&lt;div&gt;&lt;p&gt;My scraper broke &amp;amp; I need help.&lt;/p&gt;&lt;p&gt;Pays $70&lt;/p&gt;&lt;/div&gt;</content></entry>
+<entry><author><name>/u/client_two</name></author><id>t3_aaa222</id><title>[Task] Clean Excel sheet</title>
+<link href="https://www.reddit.com/r/forhire/comments/aaa222/task/"/><published>2026-12-13T11:00:00+00:00</published></entry>
+<entry><author><name>/u/seller</name></author><id>t3_aaa333</id><title>[For Hire] Python developer</title>
+<link href="https://www.reddit.com/r/forhire/comments/aaa333/fh/"/><published>2026-12-13T10:00:00+00:00</published></entry>
+<entry><id>t3_aaa444</id><title>[Hiring] Data entry</title>
+<link href="https://www.reddit.com/r/forhire/comments/aaa444/x/"/><published>2026-12-13T09:00:00+00:00</published></entry>
+<entry><id>not-a-post</id><title>junk</title></entry>
+</feed>
