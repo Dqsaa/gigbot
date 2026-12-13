@@ -4,6 +4,7 @@ import os
 import re
 import sqlite3
 import sys
+import threading
 import time
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -32,6 +33,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 DAY = 86400
 QUEUED = "queued for screening"
 _ready = set()
+_setup = threading.Lock()  # switching to WAL fails at once if another thread is doing it
 
 
 def path():
@@ -45,10 +47,11 @@ def connect():
     con = sqlite3.connect(file, timeout=5, isolation_level=None)
     con.row_factory = sqlite3.Row
     try:
-        if file not in _ready:
-            con.execute("PRAGMA journal_mode=WAL")
-            con.executescript(SCHEMA)
-            _ready.add(file)
+        with _setup:
+            if file not in _ready:
+                con.execute("PRAGMA journal_mode=WAL")
+                con.executescript(SCHEMA)
+                _ready.add(file)
         con.execute("BEGIN IMMEDIATE")
         try:
             yield con
