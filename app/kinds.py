@@ -25,3 +25,11 @@ KINDS = {
                 tag="freelancer_bid", silent_at_night=True, needs_min_score=True),
     "apply": Kind("Apply here", 0x00E5FF, tag="apply"),
 }
+
+
+# The lowest score of each rarity, in order.
+RARITIES = {0: "Common", 60: "Uncommon", 75: "Rare", 85: "Epic", 90: "Legendary", 99: "Exotic"}
+
+
+def rarity(score):
+    return RARITIES[max(low for low in RARITIES if low <= (score or 0))]

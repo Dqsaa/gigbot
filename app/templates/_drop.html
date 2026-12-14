@@ -1,0 +1,28 @@
+{% set rarity = gig.score|rarity %}
+<div class="drop r-{{ rarity|lower }}" data-drop="{{ gig.id }}">
+  <div class="halo late"></div>
+  <div class="rays"></div>
+  <div class="sparks late">{% for left in (4, 11, 19, 27, 38, 47, 56, 64, 73, 81, 89, 96) %}<i style="left:{{ left }}%;animation-delay:{{ loop.index0 * 7 % 12 * -0.17 }}s"></i>{% endfor %}</div>
+  <div class="tape top"></div>
+  <div class="tape low"></div>
+  <div class="alert">NEW MISSION!</div>
+  <div class="crate">
+    <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+      <path fill="#000" d="M1 2h14v13H1z"/><path fill="#6b4bd0" d="M2 3h12v11H2z"/>
+      <path fill="#9a7bff" d="M2 3h12v1H2zM2 4h1v10H2z"/><path fill="#3c2690" d="M13 4h1v10h-1zM3 13h11v1H3z"/>
+      <path fill="#000" d="M2 7h12v1H2z"/><path class="glow" d="M3 7h10v1H3zM7 5h2v1H7zM6 8h4v3H6zM7 11h2v1H7z"/>
+      <path fill="#ffe600" d="M2 3h2v2H2zM12 3h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2z"/>
+      <path fill="#fff" d="M7 9h2v1H7z"/>
+    </svg>
+  </div>
+  <div class="flash"></div>
+  <div class="kicker late">NEW MISSION{% if more %} +{{ more }} MORE{% endif %}</div>
+  <div class="name late">{{ rarity|upper }}</div>
+  <div class="pips late">{% for name in RARITIES.values() %}<i{% if loop.index <= tier %} class="on"{% endif %}></i>{% endfor %}</div>
+  <div class="panel late">
+    <b>{{ gig.title }}</b>
+    <div class="facts"><span>{{ gig.label }}<br>REWARD {{ gig.pay or "?" }}</span><div class="fit"><small>FIT</small> {{ gig.score or 0 }}</div></div>
+    <div class="shine"></div>
+  </div>
+  <div class="go late">TAP TO VIEW</div>
+</div>

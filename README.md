@@ -106,6 +106,14 @@ sudo reboot
 
 On the screen: swipe left or right to change gigs, swipe up to skip, tap the message to read all of it, and tap the logo for SCAN NOW and a QR code that opens the dashboard on your phone.
 
+A new gig plays a mission popup with its rarity, from its fit score. Tap it to open the gig. The levels are in `app/kinds.py`.
+
+![The popup for all six rarities](docs/rarity.gif)
+
+| Common | Uncommon | Rare | Epic | Legendary | Exotic |
+| --- | --- | --- | --- | --- | --- |
+| 0 to 59 | 60 to 74 | 75 to 84 | 85 to 89 | 90 to 98 | 99 to 100 |
+
 If taps land in the wrong place, run `python3 ~/gigbot/deploy/calibrate.py` on the Pi and hold each cross for a second. It needs labwc with a `<calibrationMatrix>` in `~/.config/labwc/rc.xml`, and keeps the old file as `rc.xml.bak`.
 
 Give the Pi a fixed address in your router, so GIGBOT_URL and the QR code keep working. GIGBOT uses plain HTTP, so never forward its port to the internet.

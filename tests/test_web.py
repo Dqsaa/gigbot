@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import config, db, llm, main, notify
+from app.kinds import rarity
 from tests.helpers import FakeClaude, bid, fit, reddit, reply
 
 
@@ -133,6 +134,24 @@ def test_kiosk_paging(local):
     db.update(1, status="skipped")
     assert "2/2<" in local.get("/partials/kiosk?id=1&i=2").text  # gone, so the nearest one
     assert "FIT" in local.get("/partials/kiosk?id=999&i=-5").text
+
+
+@pytest.mark.parametrize("score, name", [(None, "Common"), (0, "Common"), (59, "Common"), (60, "Uncommon"),
+                                         (75, "Rare"), (85, "Epic"), (90, "Legendary"), (98, "Legendary"),
+                                         (99, "Exotic"), (100, "Exotic")])
+def test_rarity(score, name):
+    assert rarity(score) == name
+
+
+def test_drop_shows_the_best_new_gig(local):
+    assert local.get("/kiosk/drop?after=0").status_code == 204
+    for i, score in enumerate((99, 70, 88), start=1):
+        fit(reddit(i), score=score, title=f"<i>Gig {i}</i>")
+    html = local.get("/kiosk/drop?after=1").text
+    assert "r-epic" in html and 'data-drop="3"' in html and "+1 MORE" in html and "<i>Gig" not in html
+    assert html.count('class="on"') == 4
+    assert "r-exotic" in local.get("/kiosk/drop?after=0").text
+    assert local.get("/kiosk/drop?after=3").status_code == 204
 
 
 def test_kiosk_menu_qr_has_no_pin(local, monkeypatch, cfg):

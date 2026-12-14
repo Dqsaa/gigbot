@@ -1,0 +1,13 @@
+/* One color per rarity, for both layouts. --c is the main color, --hot is the bright middle of the glow. */
+.r-common{--c:#9a9ab0;--hot:#e8e8f4}
+.r-uncommon{--c:#39ff14;--hot:#d8ffd0}
+.r-rare{--c:#2f9bff;--hot:#cfe8ff}
+.r-epic{--c:#b84dff;--hot:#f0d8ff}
+.r-legendary{--c:#ffb300;--hot:#fff3b8}
+.r-exotic{--c:#ff1f3d;--hot:#fff}
+.card[class*=" r-"]{border-color:var(--c)}
+.card.r-epic{box-shadow:0 0 8px var(--c)}
+.card.r-legendary{box-shadow:0 0 12px var(--c)}
+.card.r-exotic{box-shadow:0 0 16px var(--c),inset 0 0 14px rgba(255,31,61,.45)}
+.tag[class*=" r-"]{background:var(--c)}
+.tag.r-exotic{color:#fff}

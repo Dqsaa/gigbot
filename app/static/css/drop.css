@@ -1,0 +1,77 @@
+/* The new mission popup on the Pi screen. The panel redraws about 10 times a second, so everything moves in steps. */
+.drop{--open:2s;position:absolute;inset:0;z-index:8;overflow:hidden;background:#07031a;color:#e8e6ff;font-family:'Press Start 2P';text-align:center;animation:life 9s forwards}
+.drop.r-legendary,.drop.r-exotic{animation-duration:12s}
+.drop:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3px)}
+.drop>*{position:absolute}
+@keyframes life{to{visibility:hidden}}
+@keyframes show{to{visibility:visible}}
+@keyframes hide{to{visibility:hidden}}
+
+/* 1. The alert */
+.drop .tape{left:-40px;right:-40px;height:26px;background:repeating-linear-gradient(115deg,#ffe600 0 20px,#0b0620 20px 40px);animation:tape .8s steps(5) infinite,hide 0s var(--open) forwards}
+.drop .tape.top{top:0;margin:0}.drop .tape.low{bottom:0;animation-direction:reverse,normal}
+@keyframes tape{to{transform:translateX(40px)}}
+.drop .alert{left:0;right:0;top:50px;font-size:24px;line-height:1;color:#ffe600;text-shadow:3px 3px 0 #ff2bd6;animation:slam .4s steps(4) both,blink .4s steps(1) .4s 4,hide 0s var(--open) forwards}
+@keyframes slam{from{transform:scale(4);opacity:0}}
+@keyframes blink{50%{color:#fff}}
+
+/* 2. The crate, which shakes harder until it opens */
+.drop .crate{left:176px;top:112px;width:128px;height:128px;animation:shake 1.2s steps(1) .7s both,hide 0s var(--open) forwards}
+.drop .crate svg{width:100%;height:100%;display:block}
+.drop .crate .glow{fill:var(--c);animation:leak 1.2s steps(6) .7s both}
+@keyframes leak{from{fill:#1c0f45}}
+@keyframes shake{
+  0%,20%,40%{transform:none}10%{transform:rotate(-4deg)}15%{transform:rotate(4deg)}
+  45%{transform:translateX(-5px) rotate(-6deg)}52%{transform:translateX(5px) rotate(6deg)}60%{transform:none}
+  68%{transform:translateX(-8px) rotate(-9deg) scale(1.06)}76%{transform:translateX(8px) rotate(9deg) scale(1.1)}
+  84%{transform:translateX(-8px) rotate(-9deg) scale(1.16)}92%,to{transform:scale(1.25)}}
+.drop .flash{inset:0;z-index:3;background:var(--hot);visibility:hidden;animation:flash .45s steps(3) var(--open)}
+@keyframes flash{from{visibility:visible;opacity:1}to{visibility:visible;opacity:0}}
+
+/* 3. The reveal */
+.drop .late{visibility:hidden;animation:show 0s var(--open) forwards}
+.drop .halo{inset:0;background:radial-gradient(circle at 50% 24%,var(--c),transparent 62%);opacity:.3}
+.drop .rays{display:none;visibility:hidden;left:-160px;top:-322px;width:800px;height:800px;background:repeating-conic-gradient(var(--c) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 10%,transparent 62%);mask:radial-gradient(circle,#000 10%,transparent 62%);opacity:.4;animation:show 0s var(--open) forwards,spin 3s steps(20) var(--open) infinite}
+@keyframes spin{to{transform:rotate(72deg)}}
+.drop .kicker{left:0;right:0;top:16px;font-size:8px;color:var(--hot);letter-spacing:2px}
+.drop .name{left:0;right:0;top:40px;font-size:34px;line-height:1;color:var(--c);text-shadow:3px 3px 0 #000;animation:show 0s var(--open) forwards,slam .3s steps(3) var(--open) both}
+.drop .pips{left:0;right:0;top:88px;display:flex;justify-content:center;gap:8px}
+.drop .pips i{width:14px;height:14px;background:#2a1c55;border:2px solid #000}
+.drop .pips i.on{background:var(--c)}
+.drop .panel{left:24px;right:24px;top:118px;height:152px;padding:14px 16px;background:#12082e;border:3px solid var(--c);text-align:left;overflow:hidden;animation:show 0s calc(var(--open) + .25s) forwards,rise .3s steps(3) calc(var(--open) + .25s) both}
+@keyframes rise{from{transform:translateY(60px)}}
+.drop .panel b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:26px/1 'VT323';color:#fff;height:52px;overflow-wrap:anywhere}
+.drop .facts{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:20px;font-size:9px;line-height:1.8;color:#b9b4e8}
+.drop .facts span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.drop .fit{flex:none;font-size:30px;line-height:1;color:var(--c)}
+.drop .fit small{font-size:9px;color:#b9b4e8}
+.drop .shine{position:absolute;top:-20px;bottom:-20px;left:-110px;width:70px;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,var(--hot),transparent);opacity:.45;animation:shine 2.4s steps(14) calc(var(--open) + .6s) infinite}
+@keyframes shine{50%,to{left:520px}}
+.drop .go{left:0;right:0;bottom:18px;font-size:9px;color:#fff;animation:show 0s var(--open) forwards,wink 1s steps(1) var(--open) infinite}
+@keyframes wink{50%{opacity:.25}}
+.drop .sparks{display:none;inset:0}
+.drop .sparks i{position:absolute;bottom:-12px;width:6px;height:6px;background:var(--c);box-shadow:0 0 8px var(--c);animation:float 2s steps(14) infinite}
+.drop .sparks i:nth-child(3n){width:4px;height:4px;background:var(--hot)}
+@keyframes float{to{transform:translateY(-350px);opacity:0}}
+
+/* Rarer gigs get more of everything. */
+.r-common .shine{display:none}
+.drop.r-common .halo{opacity:.12}
+.drop:is(.r-rare,.r-epic,.r-legendary,.r-exotic) .rays{display:block}
+.drop.r-rare .rays{opacity:.16}
+.drop.r-epic .rays{opacity:.3}
+.drop:is(.r-epic,.r-legendary,.r-exotic) .sparks{display:block}
+.drop:is(.r-epic,.r-legendary,.r-exotic) .name{text-shadow:3px 3px 0 #000,0 0 16px var(--c)}
+.drop:is(.r-epic,.r-legendary,.r-exotic) .panel{box-shadow:0 0 22px var(--c)}
+.drop:is(.r-epic,.r-legendary,.r-exotic) .pips i.on{box-shadow:0 0 10px var(--c)}
+.drop:is(.r-legendary,.r-exotic) .halo{opacity:.5}
+.drop.r-legendary .name{color:#ffd84a}
+/* Exotic: white hot text, a red and white border that runs around, and a slow pulse. */
+.drop.r-exotic .name{font-size:42px;top:36px;color:#fff;text-shadow:-3px 0 0 #ff1f3d,3px 0 0 #ff7a00,0 0 14px #ff1f3d,0 0 34px #ff1f3d}
+.drop.r-exotic .rays{background:repeating-conic-gradient(#ff1f3d 0 7deg,transparent 7deg 12deg,#ffd0d6 12deg 14deg,transparent 14deg 24deg);opacity:.65}
+.drop.r-exotic .halo{background:radial-gradient(circle at 50% 24%,var(--c),#3a0010 62%);animation:show 0s var(--open) forwards,pulse .9s steps(4) var(--open) infinite alternate}
+@keyframes pulse{to{opacity:.95}}
+.drop.r-exotic .panel{background:#23000b;border-color:#fff;box-shadow:0 0 12px #fff,0 0 36px #ff1f3d,inset 0 0 26px rgba(255,31,61,.7)}
+.drop.r-exotic .pips i.on{background:#fff;box-shadow:0 0 12px #ff1f3d}
+.drop.r-exotic .fit{color:#fff;text-shadow:0 0 12px #ff1f3d}
+.drop.r-exotic .shine{animation-duration:1.4s;opacity:.7}

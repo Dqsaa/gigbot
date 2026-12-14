@@ -5,7 +5,7 @@
   <h2>SKIPPED</h2>
   {% for gig in gigs %}
   <article class="card b">
-    <div class="row"><span class="tag">FIT {{ gig.score or 0 }}</span><span class="tag s">{{ gig.label }}</span>
+    <div class="row"><span class="tag r-{{ gig.score|rarity|lower }}">{{ gig.score|rarity|upper }} FIT {{ gig.score or 0 }}</span><span class="tag s">{{ gig.label }}</span>
       <span class="tag y">{{ gig.skip_reason|upper }}</span><span class="age">{{ gig.skipped_at|ago }}</span></div>
     <a class="t" href="{{ gig.url }}" target="_blank" rel="noopener noreferrer">{{ gig.title }}</a>
   </article>

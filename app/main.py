@@ -25,7 +25,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import config, db, llm, notify, scanner
 from app.config import SUB_RE
-from app.kinds import KINDS
+from app.kinds import KINDS, RARITIES, rarity
 from app.sources.base import Post, reddit_post
 
 log = logging.getLogger("gigbot.web")
@@ -265,8 +265,8 @@ def lan_url(cfg):
     return f"http://{address}:{cfg.dashboard.port}/"
 
 
-templates.env.filters.update(ago=ago, pad=lambda n: f"{n:02d}", loads=json.loads)
-templates.env.globals.update(KINDS=KINDS, SKIP_REASONS=SKIP_REASONS)
+templates.env.filters.update(ago=ago, pad=lambda n: f"{n:02d}", loads=json.loads, rarity=rarity)
+templates.env.globals.update(KINDS=KINDS, RARITIES=RARITIES, SKIP_REASONS=SKIP_REASONS)
 
 
 def page(request, name, **context):
@@ -348,6 +348,17 @@ def kiosk(request: Request):
 @app.get("/partials/kiosk")
 def partial_kiosk(request: Request, id: int = 0, i: int = 0):
     return page(request, "_kiosk.html", **kiosk_view(id, i))
+
+
+@app.get("/kiosk/drop")
+def kiosk_drop(request: Request, after: int = 0):
+    """The popup for the best gig that came in after this id."""
+    gigs = [g for g in db.new_gigs() if g["id"] > after]
+    if not gigs:
+        return Response(status_code=204)
+    gig = max(gigs, key=lambda g: g["score"] or 0)
+    tier = list(RARITIES.values()).index(rarity(gig["score"])) + 1
+    return page(request, "_drop.html", gig=gig, tier=tier, more=len(gigs) - 1)
 
 
 @app.get("/kiosk/menu")

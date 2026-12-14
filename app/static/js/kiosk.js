@@ -66,7 +66,18 @@ function step(direction) {
   if (id) show(id);
 }
 
+// The popup for a new gig closes itself when its own animation ends. A tap opens the gig.
+document.body.addEventListener("animationend", e => {
+  if (e.target.matches("[data-drop]")) e.target.remove();
+});
+
 document.body.addEventListener("click", e => {
+  const drop = e.target.closest("[data-drop]");
+  if (drop) {
+    ignoreUntil = Date.now() + 500;
+    show(drop.dataset.drop);
+    return void drop.remove();
+  }
   if (e.target.closest("#full")) return void ($("#full").hidden = true);
   if (e.target.closest("[data-step]")) return step(1);
   if (e.target.closest("[data-close]")) return void setTimeout(() => $("#menu").replaceChildren());
@@ -116,6 +127,7 @@ document.body.addEventListener("htmx:afterSwap", () => {
   fitTags();
   const id = Number($("#kiosk").dataset.newestId);
   if (id > newest) {
+    htmx.ajax("GET", `/kiosk/drop?after=${newest}`, { target: "#drop", swap: "innerHTML" });
     newest = id;
     wake();
     if (document.body.dataset.sound === "1") blip();

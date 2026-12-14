@@ -12,9 +12,9 @@
   <div class="st"><div class="l">STREAK</div><div class="v">{{ stats.streak }}D</div></div>
 </div>
 {% if gig %}{% set kind = KINDS[gig.kind] %}
-<div class="card">
+<div class="card r-{{ gig.score|rarity|lower }}">
   <div class="row">
-    <span class="tag">FIT {{ gig.score or 0 }}</span>
+    <span class="tag r-{{ gig.score|rarity|lower }}">{{ gig.score|rarity|upper }} FIT {{ gig.score or 0 }}</span>
     <span class="tag s">{{ gig.label }}</span>
     {% for t in gig.tags|loads %}<span class="tag s extra">{{ t }}</span>{% endfor %}
     {% if gig.pay %}<span class="tag y">{{ gig.pay }}</span>{% endif %}

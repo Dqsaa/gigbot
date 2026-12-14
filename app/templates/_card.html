@@ -1,10 +1,10 @@
 {% set kind = KINDS[gig.kind] %}{% set is_open = gig.id == open_id %}
-<article class="card{{ '' if is_open else ' b' }}" id="card-{{ gig.id }}" data-id="{{ gig.id }}"
+<article class="card{{ '' if is_open else ' b' }} r-{{ gig.score|rarity|lower }}" id="card-{{ gig.id }}" data-id="{{ gig.id }}"
   {% if gig.status == "new" %}data-swipe{% endif %}
   {% if not is_open %}tabindex="0" role="button" hx-get="/partials/board?tab={{ tab }}&open={{ gig.id }}"
   hx-target="#board" hx-swap="outerHTML" hx-trigger="click, keyup[key=='Enter']"{% endif %}>
   <div class="row">
-    <span class="tag">FIT {{ gig.score or 0 }}</span>
+    <span class="tag r-{{ gig.score|rarity|lower }}">{{ gig.score|rarity|upper }} FIT {{ gig.score or 0 }}</span>
     <span class="tag s">{{ gig.label }}</span>
     {% for t in gig.tags|loads %}<span class="tag s">{{ t }}</span>{% endfor %}
     {% if gig.pay %}<span class="tag y">{{ gig.pay }}</span>{% endif %}
