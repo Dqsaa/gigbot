@@ -114,6 +114,8 @@ A new gig plays a mission popup with its rarity, from its fit score. Tap it to o
 | --- | --- | --- | --- | --- | --- |
 | 0 to 59 | 60 to 74 | 75 to 84 | 85 to 89 | 90 to 98 | 99 to 100 |
 
+If the screen feels slow, run `wlr-randr`. Some SPI screens report about 0.007 Hz, which holds Chromium to 1 frame a second. Set a real rate on the output line in `~/.config/kanshi/config`, for example `output SPI-1 enable mode --custom 480x320@20Hz transform 180`, then run `pkill -HUP -x kanshi`.
+
 If taps land in the wrong place, run `python3 ~/gigbot/deploy/calibrate.py` on the Pi and hold each cross for a second. It needs labwc with a `<calibrationMatrix>` in `~/.config/labwc/rc.xml`, and keeps the old file as `rc.xml.bak`.
 
 Give the Pi a fixed address in your router, so GIGBOT_URL and the QR code keep working. GIGBOT uses plain HTTP, so never forward its port to the internet.
