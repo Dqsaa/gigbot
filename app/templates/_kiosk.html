@@ -1,10 +1,10 @@
 <div id="kiosk" hx-get="/partials/kiosk?id={{ gig.id if gig else 0 }}&i={{ i }}" hx-trigger="every 30s, refresh from:body"
-     hx-swap="outerHTML" data-newest-id="{{ stats.newest_id }}" data-id="{{ gig.id if gig else 0 }}"
+     hx-swap="outerHTML" data-sound="{{ 1 if cfg.dashboard.sound else 0 }}" data-newest-id="{{ stats.newest_id }}" data-id="{{ gig.id if gig else 0 }}"
      data-previous="{{ previous_id }}" data-next-gig="{{ next_id }}">
 <div class="top">
   <button class="logo" hx-get="/kiosk/menu" hx-target="#menu" hx-swap="innerHTML" aria-label="Open menu">GIGBOT</button>
   <div class="nx">▶ {% if scanning %}SCANNING{% else %}NEXT <span data-next="{{ next_scan }}">--:--</span>{% endif %}</div>
-  <button class="scan" hx-post="/scan" hx-swap="none"{% if scanning %} disabled{% endif %}>SCAN NOW</button>
+  <button class="scan" data-sfx="scan" hx-post="/scan" hx-swap="none"{% if scanning %} disabled{% endif %}>SCAN NOW</button>
 </div>
 <div class="stats">
   <div class="st"><div class="l">NEW</div><div class="v">{{ stats.new|pad }}</div></div>
@@ -27,13 +27,13 @@
     {%- elif gig.draft_attempts >= 3 %}Draft failed. Tap REDO.{% elif gig.discord_status == "held" %}Lower score, so no draft yet. Tap REDO to write one.{% else %}Draft is on its way.{% endif -%}
   </div>
   <div class="btns{{ '' if kind.prompt else ' two' }}">
-    <button class="btn b1" hx-post="/gigs/{{ gig.id }}/send" hx-swap="none" data-busy="SENDING..."
+    <button class="btn b1" data-sfx="send" hx-post="/gigs/{{ gig.id }}/send" hx-swap="none" data-busy="SENDING..."
             hx-disabled-elt=".btns .btn">SEND TO PHONE</button>
     {% if kind.prompt %}
-    <button class="btn b2" hx-post="/gigs/{{ gig.id }}/redo" hx-swap="none" data-busy="WRITING..."
+    <button class="btn b2" data-sfx="redo" hx-post="/gigs/{{ gig.id }}/redo" hx-swap="none" data-busy="WRITING..."
             hx-disabled-elt=".btns .btn">REDO</button>
     {% endif %}
-    <button class="btn b3" hx-post="/gigs/{{ gig.id }}/skip" hx-vals='{"reason": "skipped on pi"}' hx-swap="none"
+    <button class="btn b3" data-sfx="skip" hx-post="/gigs/{{ gig.id }}/skip" hx-vals='{"reason": "skipped on pi"}' hx-swap="none"
             hx-disabled-elt=".btns .btn">SKIP</button>
   </div>
 </div>

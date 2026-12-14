@@ -11,7 +11,17 @@ function toast(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => box.classList.remove("on"), 3500);
 }
-document.body.addEventListener("toast", e => toast(e.detail.value));
+const GOOD = ["SENT TO PHONE", "NEW DRAFT READY"], PLAIN = ["SKIPPED", "SCANNING..."];
+document.body.addEventListener("toast", e => {
+  const text = e.detail.value;
+  toast(text);
+  if (!PLAIN.includes(text)) play(GOOD.includes(text) ? "good" : "bad");
+});
+// The sound of the press itself. The result has its own sound, above.
+document.body.addEventListener("click", e => {
+  const pressed = e.target.closest("button, [data-drop], #full, .card .dm[data-full]");
+  if (pressed) play(pressed.dataset.sfx ?? "tap");
+});
 
 function tick() {
   for (const el of document.querySelectorAll("[data-next]")) {
@@ -28,18 +38,6 @@ function fitTags() {
     if (row.scrollWidth <= row.clientWidth) break;
     tag.remove();
   }
-}
-
-function blip() {
-  const audio = new AudioContext(), wave = audio.createOscillator(), volume = audio.createGain();
-  wave.type = "square";
-  wave.frequency.setValueAtTime(660, audio.currentTime);
-  wave.frequency.setValueAtTime(990, audio.currentTime + 0.08);
-  volume.gain.value = 0.05;
-  wave.connect(volume).connect(audio.destination);
-  wave.start();
-  wave.stop(audio.currentTime + 0.18);
-  wave.onended = () => audio.close();
 }
 
 // Dimming, off when dim_after_minutes is 0. The first touch on a dark screen only wakes it, and the
@@ -64,6 +62,7 @@ function step(direction) {
   const { nextGig, previous } = $("#kiosk").dataset;
   const id = Number(direction > 0 ? nextGig : previous);
   if (id) show(id);
+  return id;
 }
 
 // The popup for a new gig closes itself when its own animation ends. A tap opens the gig.
@@ -75,6 +74,7 @@ document.body.addEventListener("click", e => {
   const drop = e.target.closest("[data-drop]");
   if (drop) {
     ignoreUntil = Date.now() + 500;
+    crateSound?.disconnect();
     show(drop.dataset.drop);
     return void drop.remove();
   }
@@ -100,8 +100,9 @@ for (const end of ["pointerup", "pointercancel"]) addEventListener(end, e => {
   if (Math.hypot(dx, dy) < TAP || e.type === "pointercancel") return;
   ignoreUntil = Date.now() + 400;  // also swallows the click that follows
   if ($(".btn:disabled")) return;
-  if (across > SIDE && across > 2 * along) step(dx < 0 ? 1 : -1);
+  if (across > SIDE && across > 2 * along) step(dx < 0 ? 1 : -1) && play("tap");
   else if (dy < -UP && along > 2 * across) {
+    play("skip");
     htmx.ajax("POST", `/gigs/${$("#kiosk").dataset.id}/skip`,
               { source: "#kiosk", swap: "none", values: { reason: "swiped" } });
   }
@@ -119,10 +120,15 @@ document.body.addEventListener("htmx:afterRequest", e => {
   if (elt.dataset?.busy && elt.isConnected) {
     elt.textContent = elt.classList.contains("b2") ? "REDO" : "SEND TO PHONE";
   }
-  if (failed && !successful && elt.id !== "kiosk") toast("SOMETHING WENT WRONG");
+  if (failed && !successful && elt.id !== "kiosk") {
+    toast("SOMETHING WENT WRONG");
+    play("bad");
+  }
 });
 document.body.addEventListener("htmx:sendError", () => toast("GIGBOT IS RESTARTING"));
-document.body.addEventListener("htmx:afterSwap", () => {
+document.body.addEventListener("htmx:afterSwap", e => {
+  const drop = e.detail.target.id === "drop" && $("[data-drop]");
+  if (drop && drop.dataset.quiet !== "1") play("crate", Number(drop.dataset.tier));
   tick();
   fitTags();
   const id = Number($("#kiosk").dataset.newestId);
@@ -130,7 +136,6 @@ document.body.addEventListener("htmx:afterSwap", () => {
     htmx.ajax("GET", `/kiosk/drop?after=${newest}`, { target: "#drop", swap: "innerHTML" });
     newest = id;
     wake();
-    if (document.body.dataset.sound === "1") blip();
   }
 });
 document.body.addEventListener("contextmenu", e => e.preventDefault());

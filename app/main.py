@@ -358,7 +358,8 @@ def kiosk_drop(request: Request, after: int = 0):
         return Response(status_code=204)
     gig = max(gigs, key=lambda g: g["score"] or 0)
     tier = list(RARITIES.values()).index(rarity(gig["score"])) + 1
-    return page(request, "_drop.html", gig=gig, tier=tier, more=len(gigs) - 1)
+    return page(request, "_drop.html", gig=gig, tier=tier, more=len(gigs) - 1,
+                quiet=notify.is_quiet(config.load()))
 
 
 @app.get("/kiosk/menu")

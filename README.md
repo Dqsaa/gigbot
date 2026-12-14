@@ -139,6 +139,12 @@ sudo reboot
 - Tap SCAN NOW to check Freelancer right away. Reddit posts only arrive when something sends them in.
 - Tap the logo for a QR code that opens the dashboard on your phone.
 
+### Sound
+
+Set `sound = true` under `[dashboard]` in `config.toml`, or tick it in the dashboard settings. Each rarity has its own crate tune, and the buttons have sounds too. New gigs are silent in quiet hours. Everything is made from plain waves in `app/static/js/sound.js`, with no audio files.
+
+A Raspberry Pi 5 has no headphone jack, so use USB speakers or a USB sound adapter. `wpctl status` lists the outputs, `wpctl set-default ID` picks one, and `wpctl set-volume @DEFAULT_AUDIO_SINK@ 60%` sets the volume.
+
 ### Fix the screen
 
 **It feels slow:** run `wlr-randr`. Some SPI screens report about 0.007 Hz, which holds Chromium to 1 frame a second. Set a real rate on the output line in `~/.config/kanshi/config`, for example `output SPI-1 enable mode --custom 480x320@20Hz transform 180`, then run `pkill -HUP -x kanshi`.

@@ -49,7 +49,7 @@
     {{ field("quiet_start", "Quiet hours start", "HH:MM") }}
     {{ field("quiet_end", "Quiet hours end", "HH:MM") }}
     {{ check("here_for_90_plus", "Use @here for fits of 90 or more") }}
-    {{ check("sound", "Blip on the Pi when a new gig arrives") }}
+    {{ check("sound", "Sounds on the Pi screen. New gigs are silent in quiet hours") }}
     <h2>CLAUDE</h2>
     {{ field("monthly_budget_usd", "Monthly budget in USD", "Claude stops when it is reached", "number") }}
     {{ field("screen_model", "Screening model", "needs a price in config.toml") }}

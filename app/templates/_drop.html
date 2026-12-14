@@ -1,5 +1,5 @@
 {% set rarity = gig.score|rarity %}
-<div class="drop r-{{ rarity|lower }}" data-drop="{{ gig.id }}">
+<div class="drop r-{{ rarity|lower }}" data-drop="{{ gig.id }}" data-tier="{{ tier }}" data-quiet="{{ 1 if quiet else 0 }}">
   <div class="halo late"></div>
   <div class="rays"></div>
   <div class="sparks late">{% for left in (4, 11, 19, 27, 38, 47, 56, 64, 73, 81, 89, 96) %}<i style="left:{{ left }}%;animation-delay:{{ loop.index0 * 7 % 12 * -0.17 }}s"></i>{% endfor %}</div>

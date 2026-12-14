@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block css %}kiosk{% endblock %}
 {% block more_css %}<link rel="stylesheet" href="/static/css/drop.css">{% endblock %}
-{% block script %}<script src="/static/js/kiosk.js" defer></script>{% endblock %}
-{% block body %}data-dim="{{ cfg.dashboard.dim_after_minutes }}" data-sound="{{ 1 if cfg.dashboard.sound else 0 }}"{% endblock %}
+{% block script %}<script src="/static/js/sound.js" defer></script>
+<script src="/static/js/kiosk.js" defer></script>{% endblock %}
+{% block body %}data-dim="{{ cfg.dashboard.dim_after_minutes }}"{% endblock %}
 {% block content %}
 {% include "_kiosk.html" %}
 <div id="menu"></div>

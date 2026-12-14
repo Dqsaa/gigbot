@@ -6,7 +6,7 @@ timezone = "America/New_York"
 
 [filters]
 # A trailing * matches any word ending. Others match whole words only.
-keywords = ["python", "script*", "scrap*", "automat*", "data", "excel", "sheets", "api*", "ai", "llm*", "website*", "bug*", "raspberry", "java", "sql", "it support"]
+keywords = ["python", "script*", "scrap*", "automat*", "data", "excel", "sheets", "api*", "ai", "llm*", "website*", "bug*", "raspberry", "java", "sql", "it support", "web dev*", "wordpress", "shopify", "developer*", "coding", "bot", "bots", "ffmpeg", "opencv"]
 min_hourly_usd = 15
 
 [sources.reddit]            # also covers posts arriving through /api/paste
@@ -57,4 +57,4 @@ host = "0.0.0.0"
 port = 8080
 public_url = ""             # for the QR code. Blank means detect the WiFi address
 dim_after_minutes = 0       # 0 means never
-sound = false
+sound = false               # on the Pi screen. New gigs are silent in quiet hours

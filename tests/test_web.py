@@ -154,6 +154,17 @@ def test_drop_shows_the_best_new_gig(local):
     assert local.get("/kiosk/drop?after=3").status_code == 204
 
 
+def test_sound_setting_and_quiet_hours(local, monkeypatch, cfg):
+    fit(reddit(1), score=99)
+    assert 'data-sound="0"' in local.get("/partials/kiosk").text
+    cfg.dashboard.sound = True
+    config.save(cfg)
+    assert 'data-sound="1"' in local.get("/partials/kiosk").text
+    for quiet in (True, False):
+        monkeypatch.setattr(notify, "is_quiet", lambda cfg: quiet)
+        assert f'data-tier="6" data-quiet="{int(quiet)}"' in local.get("/kiosk/drop").text
+
+
 def test_kiosk_menu_qr_has_no_pin(local, monkeypatch, cfg):
     monkeypatch.setenv("DASHBOARD_PIN", "987654")
     cfg.dashboard.public_url = "http://pi.test:8080/"

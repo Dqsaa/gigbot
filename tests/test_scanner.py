@@ -104,6 +104,16 @@ def test_routes_fall_back_in_order_and_blocked_ones_rest(cfg, world, monkeypatch
     assert asked.count("rss") == 2
 
 
+def test_summary_skips_blocked_reddit_once_posts_are_sent_in(cfg, world, monkeypatch):
+    def blocked(cfg):
+        raise base.SourceBlocked("captcha")
+    monkeypatch.setitem(SOURCES, "reddit", lambda cfg: [("rss", blocked)])
+    world.freelancer = []
+    assert scanner.run_scan(cfg).startswith("reddit blocked, freelancer 0")
+    db.source_ok("feeder", int(time.time()))
+    assert scanner.run_scan(cfg).startswith("freelancer 0")
+
+
 def test_rejections_and_expiry(cfg, world):
     world.screen = {"fit": False, "score": 10, "reason": "Full time job.", "pay": ""}
     scanner.ingest(reddit(1), cfg)

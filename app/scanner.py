@@ -164,11 +164,13 @@ def run_scan(cfg=None, use_llm=True):
     try:
         cfg = cfg or config.load()
         now, parts, matched = int(time.time()), [], 0
+        fed = (db.health().get("feeder") or {}).get("last_ok_at")
         for name in SOURCES:
             if not getattr(cfg.sources, name).enabled:
                 continue
             posts, summary = fetch_source(name, cfg, now)
-            parts.append(f"{name} {summary}")
+            if not (name == "reddit" and fed and summary in ("paused", "blocked")):  # posts are sent in instead
+                parts.append(f"{name} {summary}")
             matched += sum(ingest(post, cfg)[0] == "added" for post in posts)
         fits = process_pending(cfg) if use_llm else 0
         summary = ", ".join([*parts, f"matched {matched}", f"fits {fits}"])
