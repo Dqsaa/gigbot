@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#0b0620">
 <title>GIGBOT</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/static/css/{% block css %}browser{% endblock %}.css">
-<link rel="stylesheet" href="/static/css/rarity.css">
+<link rel="stylesheet" href="{% block css %}{{ static('css/browser.css') }}{% endblock %}">
+<link rel="stylesheet" href="{{ static('css/rarity.css') }}">
 {% block more_css %}{% endblock %}
-<script src="/static/js/htmx.min.js" defer></script>
-{% block script %}<script src="/static/js/browser.js" defer></script>{% endblock %}
+<script src="{{ static('js/htmx.min.js') }}" defer></script>
+{% block script %}<script src="{{ static('js/browser.js') }}" defer></script>{% endblock %}
 </head>
 <body {% block body %}{% endblock %}>
 {% block content %}{% endblock %}

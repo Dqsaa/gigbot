@@ -266,7 +266,14 @@ def lan_url(cfg):
 
 
 templates.env.filters.update(ago=ago, pad=lambda n: f"{n:02d}", loads=json.loads, rarity=rarity)
-templates.env.globals.update(KINDS=KINDS, RARITIES=RARITIES, SKIP_REASONS=SKIP_REASONS)
+
+
+def static(path):
+    """The link changes with the file, so browsers never keep an old copy after an update."""
+    return f"/static/{path}?v={(config.ROOT / 'app/static' / path).stat().st_mtime_ns}"
+
+
+templates.env.globals.update(static=static, KINDS=KINDS, RARITIES=RARITIES, SKIP_REASONS=SKIP_REASONS)
 
 
 def page(request, name, **context):

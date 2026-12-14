@@ -94,6 +94,13 @@ def test_every_page_renders_empty_and_full(local):
     assert "Draft failed" in local.get("/?open=3").text
 
 
+def test_static_links_change_with_the_file(local):
+    for path in ("/", "/kiosk"):
+        links = re.findall(r'(?:src|href)="(/static/[^"]+)"', local.get(path).text)
+        assert len(links) >= 4 and all(re.search(r"\?v=\d+$", link) for link in links)
+        assert all(local.get(link).status_code == 200 for link in links)
+
+
 def test_board_shows_counts_tags_and_one_open_card(local):
     fit(reddit(1))
     fit(bid(1), score=91)
