@@ -2,6 +2,11 @@
 
 Finds freelance IT, data and coding gigs, drafts a message for each with Claude, and shows them on a retro arcade dashboard. You send every message yourself. GIGBOT never posts, comments, bids or messages anywhere except your own Discord channel.
 
+<p align="center">
+  <img src="docs/kiosk.png" width="640" alt="The GIGBOT screen: four neon stat tiles above one gig card with its drafted message and SEND TO PHONE, REDO and SKIP buttons">
+  <br><em>The 480x320 Raspberry Pi screen, with sample gigs</em>
+</p>
+
 - **Freelancer.com:** searched every 30 minutes. Opus drafts a bid with no contact details.
 - **Reddit:** a feeder routine on your PC reads the job subs, and `tools/feed.py` sends them in. Opus drafts a DM.
 - **Anything else:** paste it on the dashboard.
