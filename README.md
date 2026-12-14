@@ -136,7 +136,8 @@ sudo reboot
 
 - Swipe left or right to change gigs, and swipe up to skip.
 - Tap the message to read all of it.
-- Tap the logo for SCAN NOW and a QR code that opens the dashboard on your phone.
+- Tap SCAN NOW to check Freelancer right away. Reddit posts only arrive when something sends them in.
+- Tap the logo for a QR code that opens the dashboard on your phone.
 
 ### Fix the screen
 

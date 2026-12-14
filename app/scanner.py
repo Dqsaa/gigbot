@@ -22,7 +22,7 @@ def ingest(post, cfg, now=None):
 
 def fetch_source(name, cfg, now):
     """Tries a source's routes in order. Returns (posts, short summary)."""
-    summary = "resting"
+    summary = "paused"
     for route, fetch in SOURCES[name](cfg):
         if not db.source_ready(route, now):
             continue

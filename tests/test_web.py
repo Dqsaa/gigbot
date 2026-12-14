@@ -247,6 +247,10 @@ def test_scan_button(local, monkeypatch):
     with main.scanner.SCAN_LOCK:
         assert events(local.post("/scan"))["toast"] == "ALREADY SCANNING"
         assert "SCANNING" in local.get("/kiosk").text
+    html = local.get("/kiosk").text
+    assert 'hx-post="/scan"' in html and "sent in: never" in html
+    db.source_ok("feeder", int(time.time()) - 300)
+    assert "sent in: never" not in local.get("/kiosk").text
     time.sleep(0.05)
     assert ran == [1]
 

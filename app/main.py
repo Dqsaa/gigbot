@@ -337,7 +337,7 @@ def kiosk_view(gig_id, position):
     return common(cfg) | {
         "gig": gigs[i] if gigs else None, "i": i, "total": len(gigs),
         "previous_id": ids[i - 1] if gigs and i > 0 else 0, "next_id": ids[i + 1] if i + 1 < len(gigs) else 0,
-        "last_summary": db.get_meta("last_scan_summary", "no scan yet")}
+        "last_summary": db.get_meta("last_scan_summary", "no scan yet"), "feeder": db.health().get("feeder")}
 
 
 @app.get("/kiosk")

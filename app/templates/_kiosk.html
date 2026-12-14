@@ -4,6 +4,7 @@
 <div class="top">
   <button class="logo" hx-get="/kiosk/menu" hx-target="#menu" hx-swap="innerHTML" aria-label="Open menu">GIGBOT</button>
   <div class="nx">▶ {% if scanning %}SCANNING{% else %}NEXT <span data-next="{{ next_scan }}">--:--</span>{% endif %}</div>
+  <button class="scan" hx-post="/scan" hx-swap="none"{% if scanning %} disabled{% endif %}>SCAN NOW</button>
 </div>
 <div class="stats">
   <div class="st"><div class="l">NEW</div><div class="v">{{ stats.new|pad }}</div></div>
@@ -37,6 +38,7 @@
   </div>
 </div>
 {% else %}
-<div class="card empty"><div class="t">no gigs yet</div><div class="dm">Last scan: {{ last_summary }}</div></div>
+<div class="card empty"><div class="t">no gigs yet</div><div class="dm">Last scan: {{ last_summary }}
+Last Reddit post sent in: {{ feeder.last_ok_at|ago if feeder and feeder.last_ok_at else "never" }}</div></div>
 {% endif %}
 </div>
