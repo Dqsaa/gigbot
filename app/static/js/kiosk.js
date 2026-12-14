@@ -42,15 +42,17 @@ function blip() {
   wave.onended = () => audio.close();
 }
 
-// Dimming. The first touch on a dark screen only wakes it.
+// Dimming, off when dim_after_minutes is 0. The first touch on a dark screen only wakes it, and the
+// touches just after are dropped too, because a resistive screen can report one press as several.
 function wake() {
   $("#dim").hidden = true;
   clearTimeout(dimTimer);
-  dimTimer = setTimeout(() => { $("#dim").hidden = false; }, DIM_AFTER);
+  if (DIM_AFTER) dimTimer = setTimeout(() => { $("#dim").hidden = false; }, DIM_AFTER);
 }
 addEventListener("pointerdown", e => {
   waking = !$("#dim").hidden;
-  if (waking) e.stopPropagation();
+  if (waking) ignoreUntil = Date.now() + 700;
+  if (Date.now() < ignoreUntil) e.stopPropagation();
   wake();
 }, true);
 addEventListener("click", e => {
@@ -68,8 +70,8 @@ document.body.addEventListener("click", e => {
   if (e.target.closest("#full")) return void ($("#full").hidden = true);
   if (e.target.closest("[data-step]")) return step(1);
   if (e.target.closest("[data-close]")) return void setTimeout(() => $("#menu").replaceChildren());
-  if (e.target.closest(".card .dm, .card .t") && !$(".card.empty")) {
-    $("#full").textContent = `${$(".card .t").textContent}\n\n${$(".card .dm").textContent}`;
+  if (e.target.closest(".card .dm, .card .t") && $(".card .dm[data-full]")) {
+    $("#full").textContent = `[ TAP TO CLOSE ]\n\n${$(".card .t").textContent}\n\n${$(".card .dm").textContent}`;
     $("#full").hidden = false;
   }
 });

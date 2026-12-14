@@ -56,5 +56,5 @@ fit_90_plus = ""
 host = "0.0.0.0"
 port = 8080
 public_url = ""             # for the QR code. Blank means detect the WiFi address
-dim_after_minutes = 5
+dim_after_minutes = 0       # 0 means never
 sound = false

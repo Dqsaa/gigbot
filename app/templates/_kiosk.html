@@ -21,7 +21,7 @@
     <button class="pg" data-step="1" aria-label="Next gig">{{ i + 1 }}/{{ total }}{% if next_id %} ›{% endif %}</button>
   </div>
   <div class="t">{{ gig.title }}</div>
-  <div class="dm">
+  <div class="dm"{% if gig.message or not kind.prompt %} data-full{% endif %}>
     {%- if not kind.prompt %}{{ gig.reason }}{% elif gig.message %}{{ gig.message }}
     {%- elif gig.draft_attempts >= 3 %}Draft failed. Tap REDO.{% elif gig.discord_status == "held" %}Lower score, so no draft yet. Tap REDO to write one.{% else %}Draft is on its way.{% endif -%}
   </div>

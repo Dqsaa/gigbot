@@ -100,7 +100,7 @@ class Dashboard:
     host: str = "0.0.0.0"
     port: int = 8080
     public_url: str = ""
-    dim_after_minutes: float = 5.0
+    dim_after_minutes: float = 0.0
     sound: bool = False
 
 

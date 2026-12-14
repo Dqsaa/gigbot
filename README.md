@@ -100,11 +100,13 @@ mkdir -p ~/.config/systemd/user && cp deploy/gigbot-kiosk.service ~/.config/syst
 systemctl --user daemon-reload && systemctl --user enable --now gigbot-kiosk
 sudo loginctl enable-linger "$USER"
 sudo raspi-config nonint do_boot_behaviour B4    # desktop autologin
-sudo raspi-config nonint do_blanking 1           # screen blanking off, GIGBOT dims itself
+sudo raspi-config nonint do_blanking 1           # screen blanking off
 sudo reboot
 ```
 
 On the screen: swipe left or right to change gigs, swipe up to skip, tap the message to read all of it, and tap the logo for SCAN NOW and a QR code that opens the dashboard on your phone.
+
+If taps land in the wrong place, run `python3 ~/gigbot/deploy/calibrate.py` on the Pi and hold each cross for a second. It needs labwc with a `<calibrationMatrix>` in `~/.config/labwc/rc.xml`, and keeps the old file as `rc.xml.bak`.
 
 Give the Pi a fixed address in your router, so GIGBOT_URL and the QR code keep working. GIGBOT uses plain HTTP, so never forward its port to the internet.
 
