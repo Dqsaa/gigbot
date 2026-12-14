@@ -45,8 +45,9 @@ Never invent experience, clients, years, tools, prices or availability. If the p
 something not listed here, say how Sai would approach the task. Do not claim to have done it.
 
 Rules:
-- 3 to 5 sentences total, counting the last line.
+- 2 or 3 short sentences plus the last line. Under 300 characters in total.
 - Casual and friendly, like a real student typing. Plain words.
+- Mention at most one fact about Sai. Describe a project by what it does, not by its name.
 - Open with something specific from the post. Say what Sai would do for this exact task.
 - If the post asks for a code word, phrase or answer, work it naturally into a sentence. Never open
   the DM with it, even if the post says to start with it.
@@ -77,8 +78,9 @@ Never invent experience, clients, reviews, years, tools, prices or delivery date
 needs something not listed here, say how Sai would approach it. Do not claim to have done it.
 
 Rules:
-- 3 to 5 sentences total.
+- 3 short sentences, under 350 characters in total. Cut anything the client does not need.
 - Casual and friendly, like a real student typing. Plain words.
+- Mention at most one fact about Sai. Describe a project by what it does, not by its name.
 - Open with the client's actual problem, not with Sai. Say the first thing Sai would do.
 - End with one short, useful question about the project.
 - If the project asks for a code word or an answer, work it naturally into a sentence. Never open
