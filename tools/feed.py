@@ -1,4 +1,4 @@
-"""Sends the posts feeder saved to GIGBOT. Runs on the PC, from Windows Task Scheduler.
+"""Sends a saved list of posts to GIGBOT.
 
     python tools/feed.py [posts.json]
 
@@ -65,7 +65,7 @@ def main():
     file = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT / "posts.json"
     if not file.exists():
         raise SystemExit(f"{file} does not exist yet")
-    # Skip a file that was already sent. Resending it would make a stopped feeder routine look alive.
+    # Skip a file that was already sent. Resending it would make a stopped feeder look alive.
     marker, stamp = OUT / ".last_sent", f"{file.resolve()}|{file.stat().st_mtime_ns}"
     if marker.exists() and marker.read_text(encoding="utf-8") == stamp and "--again" not in sys.argv:
         raise SystemExit(0)

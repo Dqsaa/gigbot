@@ -233,7 +233,7 @@ def set_meta(key, value):
 
 
 def demo(file):
-    """Fills a separate database with the mockups' data."""
+    """Fills a separate database with sample gigs."""
     for old in (file, file + "-wal", file + "-shm"):
         if os.path.exists(old):
             os.remove(old)

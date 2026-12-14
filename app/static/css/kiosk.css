@@ -1,4 +1,4 @@
-/* From gigbot_480x320.html, for a 480x320 SPI screen. No animation: the screen redraws slowly. */
+/* For a 480x320 SPI screen. No animation: the screen redraws slowly. */
 @font-face{font-family:'Press Start 2P';src:url(/static/fonts/PressStart2P-Regular.ttf);font-display:block}
 @font-face{font-family:'VT323';src:url(/static/fonts/VT323-Regular.ttf);font-display:block}
 *{box-sizing:border-box;margin:0}

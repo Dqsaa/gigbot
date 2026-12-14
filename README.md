@@ -8,9 +8,8 @@ Finds freelance IT, data and coding gigs, drafts a message for each with Claude,
 </p>
 
 - **Freelancer.com:** searched every 30 minutes. Opus drafts a bid with no contact details.
-- **Reddit:** a feeder routine on your PC reads the job subs, and `tools/feed.py` sends them in. Opus drafts a DM.
+- **Reddit:** posts come in through a small API or the paste page. Opus drafts a DM.
 - **Anything else:** paste it on the dashboard.
-
 
 ## Set up on Windows (for development)
 
@@ -123,18 +122,24 @@ systemctl --user enable --now gigbot-kiosk
 
 GIGBOT keeps scanning either way, and Discord and the phone dashboard still work. To stop it too: `sudo systemctl disable --now gigbot`.
 
-## Feed it Reddit posts (on the PC)
+## Send posts in
 
+`POST /api/paste` adds one Reddit post. It needs the `X-Gigbot-Key` header, set to GIGBOT_PASTE_KEY, and allows 60 requests a minute.
 
-1. Put GIGBOT_URL and GIGBOT_PASTE_KEY in `.env` on the PC.
-2. Test the sender: `.venv/Scripts/python tools/feed.py tests/fixtures/feed_sample.json`. It prints added, duplicate and filtered. Skip the sample gigs on the dashboard afterwards.
-3. In feeder, make a routine from the feeder notes. It saves posts to `feed_out/posts.json` and never sees the key.
-4. Let Windows send that file every 15 minutes. In Command Prompt, with REPO replaced by this folder's full path:
-   ```
-   schtasks /Create /TN "GIGBOT feed" /SC MINUTE /MO 15 /TR "\"REPO\.venv\Scripts\pythonw.exe\" \"REPO\tools\feed.py\""
-   ```
+```json
+{
+  "url": "https://www.reddit.com/r/forhire/comments/1abc234/fix_my_scraper/",
+  "title": "[Hiring] Fix my scraper",
+  "body": "Full post text",
+  "author": "some_user",
+  "sub": "forhire",
+  "posted_at": "2026-12-13T14:05:00Z"
+}
+```
 
-`feed_out/feed.log` shows every result. Settings on the dashboard shows when the feeder was last seen. To stop it: `schtasks /Delete /TN "GIGBOT feed"`.
+`posted_at` is optional. The answer is `{"status": "added" | "duplicate" | "filtered", "reason": "..."}`.
+
+To send many at once, save a JSON list of posts as `feed_out/posts.json`, put GIGBOT_URL and GIGBOT_PASTE_KEY in `.env`, and run `python tools/feed.py`. It sends a file once and logs each result in `feed_out/feed.log`. Try it with `tests/fixtures/feed_sample.json`.
 
 ## Update the Pi
 

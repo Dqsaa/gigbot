@@ -1,4 +1,4 @@
-/* From gigbot_arcade_landscape.html. Changes: fluid size, 48px targets, press effect, small screens. */
+/* Phone and desktop layout. */
 @font-face{font-family:'Press Start 2P';src:url(/static/fonts/PressStart2P-Regular.ttf);font-display:swap}
 @font-face{font-family:'VT323';src:url(/static/fonts/VT323-Regular.ttf);font-display:swap}
 *{box-sizing:border-box;margin:0}
