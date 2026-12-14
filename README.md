@@ -3,13 +3,41 @@
 Finds freelance IT, data and coding gigs, drafts a message for each with Claude, and shows them on a retro arcade dashboard. You send every message yourself. GIGBOT never posts, comments, bids or messages anywhere except your own Discord channel.
 
 <p align="center">
-  <img src="docs/kiosk.png" width="640" alt="The GIGBOT screen: four neon stat tiles above one gig card with its drafted message and SEND TO PHONE, REDO and SKIP buttons">
-  <br><em>The 480x320 Raspberry Pi screen, with sample gigs</em>
+  <img src="docs/mission.gif" width="640" alt="New gigs arriving on the GIGBOT screen: a loot crate shakes, then flashes open to show a Rare, a Legendary and an Exotic gig">
+  <br><em>New gigs dropping on the 480x320 Raspberry Pi screen (sample gigs)</em>
 </p>
 
-- **Freelancer.com:** searched every 30 minutes. Opus drafts a bid with no contact details.
-- **Reddit:** posts come in through a small API or the paste page. Opus drafts a DM.
+## What it does
+
+- **Freelancer.com:** searched every 30 minutes. Claude drafts a bid with no contact details for the strong matches, and for any other when you tap REDO.
+- **Reddit:** posts come in through a small API or the paste page. Claude drafts a DM.
 - **Anything else:** paste it on the dashboard.
+- **Discord:** good gigs become forum posts with the message ready to copy on your phone.
+- **Two dashboards:** the Pi's touch screen, and a phone and desktop page behind a PIN.
+- **Spending cap:** GIGBOT stops calling Claude when it reaches the monthly limit you set.
+
+<p align="center">
+  <img src="docs/kiosk.png" width="560" alt="The GIGBOT screen: four neon stat tiles above one gig card with its rarity, its drafted message and SEND TO PHONE, REDO and SKIP buttons">
+</p>
+
+## Gig rarities
+
+Claude scores every gig from 0 to 100, and the score sets its rarity. On the Pi, each new gig arrives as a mission: a crate shakes, leaks its color and bursts open. Rarer gigs get more rays, sparks and glow. Tap the popup to open the gig, or let it close by itself. If several arrive together, the best one is shown.
+
+<p align="center">
+  <img src="docs/rarity.gif" width="800" alt="The popup for all six rarities side by side">
+</p>
+
+| Rarity | Score | Color |
+|---|---|---|
+| Common | 0 to 59 | Grey |
+| Uncommon | 60 to 74 | Green |
+| Rare | 75 to 84 | Blue |
+| Epic | 85 to 89 | Purple |
+| Legendary | 90 to 98 | Gold |
+| Exotic | 99 to 100 | Red and white |
+
+Change the score levels in `app/kinds.py` and the colors in `app/static/css/rarity.css`. Freelancer gigs with few bids or a small fixed price get up to 20 extra points.
 
 ## Set up on Windows (for development)
 
@@ -104,19 +132,21 @@ sudo raspi-config nonint do_blanking 1           # screen blanking off
 sudo reboot
 ```
 
-On the screen: swipe left or right to change gigs, swipe up to skip, tap the message to read all of it, and tap the logo for SCAN NOW and a QR code that opens the dashboard on your phone.
+### Use the screen
 
-A new gig plays a mission popup with its rarity, from its fit score. Tap it to open the gig. The levels are in `app/kinds.py`.
+- Swipe left or right to change gigs, and swipe up to skip.
+- Tap the message to read all of it.
+- Tap the logo for SCAN NOW and a QR code that opens the dashboard on your phone.
 
-![The popup for all six rarities](docs/rarity.gif)
+### Fix the screen
 
-| Common | Uncommon | Rare | Epic | Legendary | Exotic |
-| --- | --- | --- | --- | --- | --- |
-| 0 to 59 | 60 to 74 | 75 to 84 | 85 to 89 | 90 to 98 | 99 to 100 |
+**It feels slow:** run `wlr-randr`. Some SPI screens report about 0.007 Hz, which holds Chromium to 1 frame a second. Set a real rate on the output line in `~/.config/kanshi/config`, for example `output SPI-1 enable mode --custom 480x320@20Hz transform 180`, then run `pkill -HUP -x kanshi`.
 
-If the screen feels slow, run `wlr-randr`. Some SPI screens report about 0.007 Hz, which holds Chromium to 1 frame a second. Set a real rate on the output line in `~/.config/kanshi/config`, for example `output SPI-1 enable mode --custom 480x320@20Hz transform 180`, then run `pkill -HUP -x kanshi`.
+**Taps land in the wrong place:** run `python3 ~/gigbot/deploy/calibrate.py` on the Pi and hold each cross for a second. It needs labwc with a `<calibrationMatrix>` in `~/.config/labwc/rc.xml`, and keeps the old file as `rc.xml.bak`.
 
-If taps land in the wrong place, run `python3 ~/gigbot/deploy/calibrate.py` on the Pi and hold each cross for a second. It needs labwc with a `<calibrationMatrix>` in `~/.config/labwc/rc.xml`, and keeps the old file as `rc.xml.bak`.
+**It goes dark after a while:** set `dim_after_minutes = 0` in `config.toml`.
+
+### Network
 
 Give the Pi a fixed address in your router, so GIGBOT_URL and the QR code keep working. GIGBOT uses plain HTTP, so never forward its port to the internet.
 
