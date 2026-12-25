@@ -9,7 +9,7 @@ Finds freelance IT, data and coding gigs, drafts a message for each with Claude,
 
 ## What it does
 
-- **Reddit:** posts come in through a small API or the paste page. Claude drafts a DM.
+- **Reddit:** posts come in through Google Alerts, a small API or the paste page. Claude drafts a DM.
 - **Freelancer.com:** off by default, because section 33 of their terms bars automated access without written permission. The code is still there.
 - **Anything else:** paste it on the dashboard.
 - **Discord:** good gigs become forum posts with the message ready to copy on your phone.
@@ -146,7 +146,7 @@ sudo reboot
 - Tap the message to read all of it.
 - SEND TO PHONE posts the gig to your Discord. Tap I SENT IT after you really message the client.
 - On r/slavelabour gigs, comment `$bid` on the post before you send the DM. The card reminds you.
-- Tap SCAN NOW to check the sources that are on right away. Reddit posts only arrive when something sends them in.
+- Tap SCAN NOW to check the sources that are on right away. That includes Google Alerts, but not posts sent in through the API.
 - Tap the logo for a QR code that opens the dashboard on your phone.
 
 ### Sound
@@ -180,6 +180,22 @@ systemctl --user enable --now gigbot-kiosk
 ```
 
 GIGBOT keeps scanning either way, and Discord and the phone dashboard still work. To stop it too: `sudo systemctl disable --now gigbot`.
+
+## Get Reddit posts from Google Alerts
+
+This runs on the Pi alone. GIGBOT reads Google's feed and never loads reddit.com.
+
+1. On [google.com/alerts](https://www.google.com/alerts), search for something like `site:reddit.com/r/forhire "hiring" python`.
+2. Open Show options. Set How often to As it happens, How many to All results, and Deliver to to RSS feed. Create the alert.
+3. Copy the link of the RSS icon next to the alert into `config.toml`, then restart GIGBOT:
+
+```toml
+[sources.reddit_alerts]
+enabled = true
+feeds = ["https://www.google.com/alerts/feeds/123/456"]
+```
+
+Alerts are slower than a direct feed and miss posts, because Google has to find them first. They hold a snippet and no author, so the card opens the post and you find the poster there. The age shown is when Google found the post, so check the real date. If the same post also comes in through `/api/paste`, it is not added twice. If the snippet was dropped, the full post is judged again.
 
 ## Send posts in
 

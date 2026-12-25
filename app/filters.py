@@ -15,7 +15,7 @@ def check(post, cfg, now):
         return post.reject
     if now - post.posted_at > cfg.max_age_seconds(post.source):
         return "too old"
-    if post.source == "reddit":
+    if post.source == "reddit" and not post.partial:
         if post.author.lower() in ("", "[deleted]", "automoderator"):
             return "no author"
         if not TAG_RE.search(post.title):

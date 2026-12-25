@@ -18,6 +18,10 @@ user_agent = "gigbot/1.0 (personal read only gig reader)"
 delay_min_seconds = 5
 delay_max_seconds = 10
 
+[sources.reddit_alerts]     # Reddit posts found by Google Alerts. README says how to get the links
+enabled = false
+feeds = []                  # such as "https://www.google.com/alerts/feeds/123/456". Treat them as private
+
 [sources.freelancer]
 enabled = false             # their terms, section 33, bar automated access without written permission
 max_age_hours = 6

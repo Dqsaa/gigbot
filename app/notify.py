@@ -53,7 +53,9 @@ def build_post(gig, cfg, silent=False):
     facts = [f"FIT {gig['score'] or 0}", _plain(gig["label"] or gig["source"]),
              *map(_plain, json.loads(gig["tags"] or "[]")), _plain(gig["pay"] or "PAY ?")]
     links = [_link(kind.link_label.replace("{author}", author), gig["action_url"])]
-    if kind.to_person:
+    if kind.to_person and not author:  # Google Alerts does not say who posted
+        links = [_link("Open post", gig["url"])]
+    elif kind.to_person:
         facts.append(f"u/{author}")
         links.insert(0, _link("Open post", gig["url"]))
     lines = [_cut(" · ".join(facts), 500), _cut(_plain(gig["reason"]), 600), " · ".join(links),

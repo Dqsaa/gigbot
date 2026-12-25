@@ -14,6 +14,7 @@ def test_save_then_load_is_identical(cfg):
     cfg.filters.keywords = ['we"ird\\', "café", "sql"]
     cfg.sources.reddit.subs = ["forhire"]
     cfg.discord.tags.apply = "123456789012345678"
+    cfg.sources.reddit_alerts.feeds = ["https://www.google.com/alerts/feeds/1/2"]
     cfg.portfolio = [{"name": 'A "scraper"', "url": "https://github.com/a/book-scraper", "fits": ["scrap*", "csv"]}]
     config.save(cfg)
     assert config.load() == cfg
@@ -38,6 +39,8 @@ def test_defaults_match_the_goal(cfg):
     (lambda c: setattr(c.sources.freelancer, "queries", [""]), "queries"),
     (lambda c: setattr(c.sources.reddit, "subs", ["r/forhire"]), "subs"),
     (lambda c: setattr(c.sources.reddit, "chain", ["login"]), "chain"),
+    (lambda c: setattr(c.sources.reddit_alerts, "feeds", ["https://www.reddit.com/r/forhire/new/.rss"]), "feeds"),
+    (lambda c: setattr(c.sources.reddit_alerts, "feeds", [5]), "feeds"),
     (lambda c: setattr(c.llm, "monthly_budget_usd", -1.0), "monthly_budget_usd"),
     (lambda c: setattr(c.llm, "draft_model", "mystery"), "draft_model"),
     (lambda c: setattr(c.discord, "quiet_start", "25:00"), "quiet_start"),

@@ -26,7 +26,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app import config, db, llm, notify, scanner
 from app.config import SUB_RE
 from app.kinds import KINDS, RARITIES, first_step, rarity
-from app.sources.base import Post, reddit_post
+from app.sources.base import Post, is_reddit, reddit_id, reddit_post
 
 log = logging.getLogger("gigbot.web")
 LOCAL = ("127.0.0.1", "::1")
@@ -139,18 +139,6 @@ def health():
 
 
 # Posts coming in
-
-def reddit_id(url):
-    """The t3 id from a full Reddit post link, or None."""
-    parts = urlsplit(url)
-    host = (parts.hostname or "").lower()
-    found = re.search(r"/comments/([a-z0-9]{1,12})(?:/|$)", parts.path.lower())
-    return f"t3_{found[1]}" if is_reddit(host) and parts.scheme == "https" and found else None
-
-
-def is_reddit(host):
-    return host == "reddit.com" or host.endswith(".reddit.com")
-
 
 class Paste(BaseModel):
     url: str = Field(max_length=1000)

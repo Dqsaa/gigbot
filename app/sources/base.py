@@ -3,7 +3,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 
@@ -45,6 +45,19 @@ class Post:
     bonus: int = 0
     manual: bool = False
     reject: str | None = None
+    partial: bool = False  # only a snippet, with no author
+
+
+def is_reddit(host):
+    return host == "reddit.com" or host.endswith(".reddit.com")
+
+
+def reddit_id(url):
+    """The t3 id from a full Reddit post link, or None."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    found = re.search(r"/comments/([a-z0-9]{1,12})(?:/|$)", parts.path.lower())
+    return f"t3_{found[1]}" if is_reddit(host) and parts.scheme == "https" and found else None
 
 
 def reddit_post(post_id, sub, title, body, author, url, posted_at, **extra):
@@ -53,7 +66,7 @@ def reddit_post(post_id, sub, title, body, author, url, posted_at, **extra):
     return Post(source=extra.pop("source", "reddit"), source_id=post_id, kind="dm", label=f"r/{sub}",
                 title=title.strip(), body=(body or "").strip(), author=author, url=url,
                 # The profile, not a compose link: the Reddit app does not reliably fill in the recipient.
-                action_url=f"https://www.reddit.com/user/{quote(author, safe='')}/",
+                action_url=f"https://www.reddit.com/user/{quote(author, safe='')}/" if author else url,
                 posted_at=int(posted_at), **extra)
 
 

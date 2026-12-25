@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
 SUB_RE = re.compile(r"[A-Za-z0-9_]{2,21}")
+ALERT_RE = re.compile(r"https://www\.google\.com/alerts/feeds/\d+/\d+")
 
 
 class ConfigError(Exception):
@@ -44,6 +45,12 @@ class RedditSource:
 
 
 @dataclass
+class RedditAlertsSource:
+    enabled: bool = False
+    feeds: list = field(default_factory=list)
+
+
+@dataclass
 class FreelancerSource:
     enabled: bool = False
     max_age_hours: int = 6
@@ -56,6 +63,7 @@ class FreelancerSource:
 @dataclass
 class Sources:
     reddit: RedditSource = field(default_factory=RedditSource)
+    reddit_alerts: RedditAlertsSource = field(default_factory=RedditAlertsSource)
     freelancer: FreelancerSource = field(default_factory=FreelancerSource)
 
 
@@ -175,6 +183,8 @@ def validate(cfg):
          "sources.reddit.chain: only rss, api and browser are allowed")
     need(0 <= reddit.delay_min_seconds <= reddit.delay_max_seconds,
          "sources.reddit.delay_min_seconds: must be between 0 and delay_max_seconds")
+    need(all(isinstance(f, str) and ALERT_RE.fullmatch(f) for f in cfg.sources.reddit_alerts.feeds),
+         "sources.reddit_alerts.feeds: links must look like https://www.google.com/alerts/feeds/123/456")
     need(_words(freelancer.queries), "sources.freelancer.queries: needs at least one query, none blank")
     for name in ("reddit", "freelancer"):
         need(getattr(cfg.sources, name).max_age_hours > 0, f"sources.{name}.max_age_hours: must be above 0")

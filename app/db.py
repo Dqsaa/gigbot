@@ -106,23 +106,26 @@ def add(post, reason, now):
                source_pay=post.source_pay, bonus=post.bonus, manual=int(post.manual),
                status="filtered" if reason else "matched", reject_reason=reason)
     with connect() as con:
-        old = con.execute("SELECT id, status FROM gigs WHERE source=? AND source_id=?",
+        old = con.execute("SELECT id, status, author FROM gigs WHERE source=? AND source_id=?",
                           (post.source, post.source_id)).fetchone()
         why = "same post id"
         if not old and key:
-            old = con.execute("SELECT id, status FROM gigs WHERE content_key=? AND found_at>? ORDER BY id LIMIT 1",
+            old = con.execute("SELECT id, status, author FROM gigs WHERE content_key=? AND found_at>? ORDER BY id LIMIT 1",
                               (key, now - 7 * DAY)).fetchone()
             why = f"cross post of gig {old['id']}" if old else why
-        if old and not (post.manual and old["status"] in ("filtered", "rejected")):
+        # Judge a dropped post again if the owner pasted it, or if only a Google Alerts snippet was judged before.
+        again = post.manual or (old and post.author and not old["author"])
+        if old and not (again and old["status"] in ("filtered", "rejected")):
             return "duplicate", why, old["id"]
-        if old:  # the owner pasted a post the filters had dropped, so bring it back
+        if old:
             del row["source"], row["source_id"]
             row["screen_attempts"] = 0
             con.execute(f"UPDATE gigs SET {', '.join(k + '=?' for k in row)} WHERE id=?", (*row.values(), old["id"]))
-            return "added", QUEUED, old["id"]
-        cur = con.execute(f"INSERT INTO gigs ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
-                          tuple(row.values()))
-        return ("filtered", reason, cur.lastrowid) if reason else ("added", QUEUED, cur.lastrowid)
+            gig_id = old["id"]
+        else:
+            gig_id = con.execute(f"INSERT INTO gigs ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
+                                 tuple(row.values())).lastrowid
+        return ("filtered", reason, gig_id) if reason else ("added", QUEUED, gig_id)
 
 
 def gig(gig_id):

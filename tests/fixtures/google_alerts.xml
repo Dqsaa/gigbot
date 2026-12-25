@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:idx="urn:atom-extension:indexing">
+  <id>tag:google.com,2005:reader/user/00000000000000000000/state/com.google/alerts/1</id>
+  <title>Google Alert - site:reddit.com hiring python</title>
+  <link href="https://www.google.com/alerts/feeds/00000000000000000000/1" rel="self"></link>
+  <updated>2026-12-24T20:00:00Z</updated>
+  <entry>
+    <id>tag:google.com,2013:googlealerts/feed:0</id>
+    <title type="html">&lt;b&gt;[Hiring]&lt;/b&gt; Fix my &lt;b&gt;Python&lt;/b&gt; scraper, it&amp;#39;s broken : r/forhire - Reddit</title>
+    <link href="https://www.google.com/url?rct=j&amp;sa=t&amp;url=https://www.reddit.com/r/forhire/comments/1ab1/hiring_fix_my_python_scraper/&amp;ct=ga&amp;cd=CAIyGjAwMDA&amp;usg=AOvVaw000"></link>
+    <published>2026-12-24T19:30:00Z</published>
+    <updated>2026-12-24T19:30:00Z</updated>
+    <content type="html">I need someone to fix a &lt;b&gt;Python&lt;/b&gt; scraper &amp;amp; export to Excel.&amp;nbsp;...</content>
+    <author>
+      <name></name>
+    </author>
+  </entry>
+  <entry>
+    <id>tag:google.com,2013:googlealerts/feed:1</id>
+    <title type="html">Need help cleaning up a customer list</title>
+    <link href="https://www.google.com/url?rct=j&amp;sa=t&amp;url=https://www.reddit.com/r/slavelabour/comments/1AB2/task_need_help/%3Ftl%3Den&amp;ct=ga&amp;cd=CAIyGjAwMDA&amp;usg=AOvVaw000"></link>
+    <published>2026-12-24T19:30:00Z</published>
+    <updated>2026-12-24T19:30:00Z</updated>
+    <content type="html">Paying $20 for a tidy &lt;b&gt;Excel&lt;/b&gt; file ...</content>
+    <author>
+      <name></name>
+    </author>
+  </entry>
+  <entry>
+    <id>tag:google.com,2013:googlealerts/feed:2</id>
+    <title type="html">r/hiring on Reddit: [Hiring] Google Sheets automation</title>
+    <link href="https://old.reddit.com/r/hiring/comments/1ab3/sheets/kx9/"></link>
+    <published>2026-12-24T19:30:00Z</published>
+    <updated>2026-12-24T19:30:00Z</updated>
+    <content type="html">Two tabs, one &lt;b&gt;script&lt;/b&gt;.</content>
+    <author>
+      <name></name>
+    </author>
+  </entry>
+  <entry>
+    <id>tag:google.com,2013:googlealerts/feed:3</id>
+    <title type="html">Looking for a person to walk my dog - Reddit</title>
+    <link href="https://www.google.com/url?rct=j&amp;sa=t&amp;url=https://www.reddit.com/r/forhire/comments/1ab4/dog/&amp;ct=ga&amp;cd=CAIyGjAwMDA&amp;usg=AOvVaw000"></link>
+    <published>2026-12-24T19:30:00Z</published>
+    <updated>2026-12-24T19:30:00Z</updated>
+    <content type="html">Every morning ...</content>
+    <author>
+      <name></name>
+    </author>
+  </entry>
+  <entry>
+    <id>tag:google.com,2013:googlealerts/feed:4</id>
+    <title type="html">r/forhire - Reddit</title>
+    <link href="https://www.google.com/url?rct=j&amp;sa=t&amp;url=https://www.reddit.com/r/forhire/&amp;ct=ga&amp;cd=CAIyGjAwMDA&amp;usg=AOvVaw000"></link>
+    <published>2026-12-24T19:30:00Z</published>
+    <updated>2026-12-24T19:30:00Z</updated>
+    <content type="html">Python jobs</content>
+    <author>
+      <name></name>
+    </author>
+  </entry>
+  <entry>
+    <id>tag:google.com,2013:googlealerts/feed:5</id>
+    <title type="html">Python freelancer wanted</title>
+    <link href="https://www.google.com/url?rct=j&amp;sa=t&amp;url=https://jobs.example.com/reddit.com/r/forhire/comments/1ab5/x/&amp;ct=ga&amp;cd=CAIyGjAwMDA&amp;usg=AOvVaw000"></link>
+    <published>2026-12-24T19:30:00Z</published>
+    <updated>2026-12-24T19:30:00Z</updated>
+    <content type="html">Python</content>
+    <author>
+      <name></name>
+    </author>
+  </entry>
+  <entry>
+    <id>tag:google.com,2013:googlealerts/feed:6</id>
+    <title type="html">Python trap</title>
+    <link href="https://www.google.com/url?rct=j&amp;sa=t&amp;url=https://reddit.com.evil.test/r/forhire/comments/1ab6/x/&amp;ct=ga&amp;cd=CAIyGjAwMDA&amp;usg=AOvVaw000"></link>
+    <published>2026-12-24T19:30:00Z</published>
+    <updated>2026-12-24T19:30:00Z</updated>
+    <content type="html">Python</content>
+    <author>
+      <name></name>
+    </author>
+  </entry>
+  <entry>
+    <id>tag:google.com,2013:googlealerts/feed:7</id>
+    <title type="html">Python share link</title>
+    <link href="https://www.google.com/url?rct=j&amp;sa=t&amp;url=https://www.reddit.com/r/forhire/s/AbC123&amp;ct=ga&amp;cd=CAIyGjAwMDA&amp;usg=AOvVaw000"></link>
+    <published>2026-12-24T19:30:00Z</published>
+    <updated>2026-12-24T19:30:00Z</updated>
+    <content type="html">Python</content>
+    <author>
+      <name></name>
+    </author>
+  </entry>
+  <entry>
+    <id>tag:google.com,2013:googlealerts/feed:8</id>
+    <title type="html">Python broken link</title>
+    <link href="https://[broken"></link>
+    <published>2026-12-24T19:30:00Z</published>
+    <updated>2026-12-24T19:30:00Z</updated>
+    <content type="html">Python</content>
+    <author>
+      <name></name>
+    </author>
+  </entry>
+</feed>

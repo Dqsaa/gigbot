@@ -21,7 +21,7 @@
 
   <h2>SOURCES</h2>
   <table>
-    {% for name in ["freelancer", "feeder", "rss", "api", "browser"] %}{% set h = health.get(name) %}
+    {% for name in ["reddit_alerts", "freelancer", "feeder", "rss", "api", "browser"] %}{% set h = health.get(name) %}
     {% set late = name == "feeder" and h and h.last_ok_at and now - h.last_ok_at > 6 * 3600 %}
     <tr{% if late %} class="late"{% endif %}><th>{{ name|upper }}</th><td>{{ (h.status if h else "not seen yet")|upper }}</td>
       <td>{% if h and h.last_ok_at %}last seen {{ h.last_ok_at|ago }}{% endif %} {{ h.last_error or "" if h }}</td></tr>
