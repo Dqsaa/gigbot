@@ -5,9 +5,9 @@ import threading
 
 import anthropic
 
-from app import config, db, prompts
+from app import config, db, prompts, text
 from app.kinds import KINDS
-from app.text import strip_dashes
+from app.filters import keyword_re
 
 LOCK = threading.Lock()  # one call at a time, so two calls cannot both pass the budget check
 SCREEN_TOKENS, DRAFT_TOKENS = 2000, 4000
@@ -106,18 +106,25 @@ def parse_screen(raw):
             or not isinstance(data.get("reason"), str) or not isinstance(data.get("pay"), str):
         return None
     return {"fit": data["fit"], "score": max(0, min(100, data["score"])),
-            "reason": strip_dashes(data["reason"])[:200], "pay": data["pay"].strip()[:20]}
+            "reason": text.strip_dashes(data["reason"])[:200], "pay": data["pay"].strip()[:20]}
 
 
 def screen(gig, cfg):
     """{fit, score, reason, pay}, or None if the answer was unusable."""
-    system = prompts.SCREEN.replace("$MIN_HOURLY", f"${cfg.filters.min_hourly_usd:g}")
     result = parse_screen(_call(
-        cfg, "screen", gig.get("id"), cfg.llm.screen_model, system, post_block(gig, cfg), SCREEN_TOKENS,
+        cfg, "screen", gig.get("id"), cfg.llm.screen_model, prompts.SCREEN, post_block(gig, cfg), SCREEN_TOKENS,
         {"effort": "low", "format": {"type": "json_schema", "schema": SCREEN_SCHEMA}}))
     if result:
         result["score"] = min(100, result["score"] + (gig.get("bonus") or 0))
     return result
+
+
+def best_proof(gig, cfg):
+    """The portfolio entry whose words match this job most, or None."""
+    job = f"{gig['title']}\n{gig['body']}"
+    hits = [(sum(bool(keyword_re([word]).search(job)) for word in p["fits"]), p) for p in cfg.portfolio if p["url"]]
+    count, proof = max(hits, key=lambda hit: hit[0], default=(0, None))
+    return proof if count else None
 
 
 def draft(gig, cfg, previous=None):
@@ -126,9 +133,11 @@ def draft(gig, cfg, previous=None):
     user = post_block(gig, cfg, author=True)
     if previous:
         user += f"\n\nWrite a clearly different version from this one:\n<previous>\n{previous}\n</previous>"
-    raw = _call(cfg, "draft", gig.get("id"), cfg.llm.draft_model, kind.prompt.replace("{phone}", cfg.dm.phone),
-                user, DRAFT_TOKENS, {"effort": "medium"})
-    return kind.finish(raw, cfg) if raw else None
+    raw = _call(cfg, "draft", gig.get("id"), cfg.llm.draft_model, kind.prompt, user,
+                DRAFT_TOKENS, {"effort": "medium"})
+    if not raw:
+        return None
+    return text.assemble(raw, cfg.offer, best_proof(gig, cfg) if kind.proof else None, "\n" if kind.proof else " ")
 
 
 def main():

@@ -11,7 +11,7 @@ function toast(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => box.classList.remove("on"), 3500);
 }
-const GOOD = ["SENT TO PHONE", "NEW DRAFT READY"], PLAIN = ["SKIPPED", "SCANNING..."];
+const GOOD = ["SENT TO PHONE", "NEW DRAFT READY", "CLIENT CONTACTED"], PLAIN = ["SKIPPED", "SCANNING..."];
 document.body.addEventListener("toast", e => {
   const text = e.detail.value;
   toast(text);

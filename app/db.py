@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS gigs (
   manual INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, reject_reason TEXT, score INTEGER, reason TEXT, pay TEXT,
   message TEXT, screen_attempts INTEGER NOT NULL DEFAULT 0, draft_attempts INTEGER NOT NULL DEFAULT 0,
   discord_status TEXT NOT NULL DEFAULT 'none', discord_thread TEXT, sent_at INTEGER, replied_at INTEGER, skipped_at INTEGER,
-  skip_reason TEXT, UNIQUE (source, source_id));
+  skip_reason TEXT, delivered_at INTEGER, quoted_at INTEGER, won_at INTEGER, finished_at INTEGER,
+  testimonial_at INTEGER, UNIQUE (source, source_id));
 CREATE INDEX IF NOT EXISTS gigs_status ON gigs (status);
 CREATE INDEX IF NOT EXISTS gigs_content_key ON gigs (content_key);
 CREATE TABLE IF NOT EXISTS llm_calls (
@@ -33,6 +34,9 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 UPDATE gigs SET action_url = 'https://www.reddit.com/user/' || author || '/' WHERE action_url LIKE '%/message/compose/%';
 """
 DAY = 86400
+# What can happen after a client was contacted, in order.
+STAGES = {"replied": "replied_at", "quoted": "quoted_at", "won": "won_at", "finished": "finished_at",
+          "testimonial": "testimonial_at"}
 QUEUED = "queued for screening"
 _ready = set()
 _setup = threading.Lock()  # switching to WAL fails at once if another thread is doing it
@@ -40,6 +44,19 @@ _setup = threading.Lock()  # switching to WAL fails at once if another thread is
 
 def path():
     return os.environ.get("GIGBOT_DB") or str(ROOT / "gigbot.db")
+
+
+def _migrate(con):
+    """Adds the columns an older database lacks. All or nothing."""
+    con.execute("BEGIN IMMEDIATE")
+    have = [r["name"] for r in con.execute("PRAGMA table_info(gigs)")]
+    for column in ("discord_thread TEXT", "delivered_at INTEGER", "quoted_at INTEGER", "won_at INTEGER",
+                   "finished_at INTEGER", "testimonial_at INTEGER"):
+        if column.split()[0] not in have:
+            con.execute(f"ALTER TABLE gigs ADD COLUMN {column}")
+    if "delivered_at" not in have:  # V1 called a gig sent when it only reached the owner's phone
+        con.execute("UPDATE gigs SET status='unknown', delivered_at=sent_at, sent_at=NULL WHERE status='sent'")
+    con.execute("COMMIT")
 
 
 @contextmanager
@@ -53,8 +70,7 @@ def connect():
             if file not in _ready:
                 con.execute("PRAGMA journal_mode=WAL")
                 con.executescript(SCHEMA)
-                if "discord_thread" not in [r["name"] for r in con.execute("PRAGMA table_info(gigs)")]:
-                    con.execute("ALTER TABLE gigs ADD COLUMN discord_thread TEXT")  # databases from before forums
+                _migrate(con)
                 _ready.add(file)
         con.execute("BEGIN IMMEDIATE")
         try:
@@ -130,12 +146,16 @@ def matched():
 
 
 def new_gigs():
-    return _rows("SELECT * FROM gigs WHERE status='new' ORDER BY found_at DESC, id DESC")
+    return _rows("SELECT * FROM gigs WHERE status='new' ORDER BY delivered_at IS NOT NULL, found_at DESC, id DESC")
 
 
 def sent_gigs(replied=False):
     extra = " AND replied_at IS NOT NULL" if replied else ""
     return _rows(f"SELECT * FROM gigs WHERE status='sent'{extra} ORDER BY sent_at DESC, id DESC LIMIT 200")
+
+
+def unknown_gigs():
+    return _rows("SELECT * FROM gigs WHERE status='unknown' ORDER BY delivered_at DESC, id DESC")
 
 
 def skipped_gigs():
@@ -146,11 +166,40 @@ def pending_discord():
     return _rows("SELECT * FROM gigs WHERE status='new' AND discord_status='pending' ORDER BY found_at, id")
 
 
-def mark_sent(gig_id, now):
-    """Keeps the first sent_at, so pressing the button twice changes nothing."""
+def mark_delivered(gig_id, now):
+    """The gig reached the owner. That says nothing about the client."""
     with connect() as con:
-        return con.execute("UPDATE gigs SET status='sent', sent_at=COALESCE(sent_at, ?) WHERE id=? "
-                           "AND status IN ('new', 'sent')", (now, gig_id)).rowcount > 0
+        con.execute("UPDATE gigs SET delivered_at=COALESCE(delivered_at, ?) WHERE id=?", (now, gig_id))
+
+
+def mark_sent(gig_id, now):
+    """The client was contacted. Keeps the first sent_at, so pressing the button twice changes nothing."""
+    with connect() as con:
+        return con.execute("UPDATE gigs SET sent_at=COALESCE(sent_at, CASE status WHEN 'unknown' THEN delivered_at END, ?), "
+                           "status='sent' WHERE id=? AND status IN ('new', 'sent', 'unknown')",
+                           (now, gig_id)).rowcount > 0
+
+
+def undo_sent(gig_id):
+    clear = ", ".join(f"{column}=NULL" for column in STAGES.values())
+    with connect() as con:
+        con.execute(f"UPDATE gigs SET status='new', sent_at=NULL, {clear} WHERE id=? AND status='sent'", (gig_id,))
+
+
+def set_stage(gig_id, stage, on, now):
+    """Reaching a stage also fills the ones before it. Undoing one clears the ones after it."""
+    columns = list(STAGES.values())
+    i = columns.index(STAGES[stage])
+    change = [f"{c}=COALESCE({c}, :now)" for c in columns[:i + 1]] if on else [f"{c}=NULL" for c in columns[i:]]
+    with connect() as con:
+        con.execute(f"UPDATE gigs SET {', '.join(change)} WHERE id=:id AND status='sent'", {"now": now, "id": gig_id})
+
+
+def funnel():
+    """How far contacted clients got, one row per source."""
+    counts = ", ".join(f"COUNT({column}) AS {stage}" for stage, column in STAGES.items())
+    return _rows(f"SELECT source, COUNT(*) AS contacted, {counts} FROM gigs WHERE status='sent' GROUP BY source "
+                 "ORDER BY source")
 
 
 def local_date(ts, tz):
@@ -160,9 +209,10 @@ def local_date(ts, tz):
 def stats(cfg, now=None):
     now = now or int(time.time())
     with connect() as con:
-        new, sent, replied = con.execute(
+        new, sent, replied, unknown = con.execute(
             "SELECT COALESCE(SUM(status='new'), 0), COALESCE(SUM(status='sent'), 0), "
-            "COALESCE(SUM(status='sent' AND replied_at IS NOT NULL), 0) FROM gigs").fetchone()
+            "COALESCE(SUM(status='sent' AND replied_at IS NOT NULL), 0), COALESCE(SUM(status='unknown'), 0) "
+            "FROM gigs").fetchone()
         times = [r[0] for r in con.execute("SELECT sent_at FROM gigs WHERE status='sent'")]
         newest = con.execute("SELECT MAX(id) FROM gigs WHERE status='new'").fetchone()[0]
     dates = [local_date(t, cfg.tz) for t in times]
@@ -171,7 +221,7 @@ def stats(cfg, now=None):
     while day in days:
         streak, day = streak + 1, day - timedelta(days=1)
     return {"new": new, "sent": sent, "replied": replied, "streak": streak, "today": dates.count(today),
-            "newest_id": newest or 0}
+            "newest_id": newest or 0, "unknown": unknown}
 
 
 # Claude costs
@@ -242,9 +292,11 @@ def demo(file):
     now = int(time.time())
     dm = ("Hey, saw your post about the final website updates. I can take the landing page fixes, debugging the "
           "scraper and the Google Ads setup. I build Python tools like this for my own projects, so finding why the "
-          "scraper breaks is where I'd start.\nText me at 000 000 0000")
+          "scraper breaks is where I'd start.\nI can do it for $75 and have it done in 7 days. Want me to send a quick "
+          "sample?")
     bid = ("Your price scraper probably broke because the shop changed its page layout. I'd compare the saved pages "
-           "with the live ones first, then fix the selectors. Do you need it to run once or every day?")
+           "with the live ones first, then fix the selectors. I can do it for $75 and have it done in 7 days. Want me "
+           "to send a quick sample?")
     rows = [
         ("reddit", "dm", "r/forhire", [], "[Hiring] Debug web scraper + landing page fixes", 92, "$70", dm, 12),
         ("freelancer", "bid", "Freelancer", ["4 BIDS"], "Fix Python scraper for product prices", 88, "$30 to $150",

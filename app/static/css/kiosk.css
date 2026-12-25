@@ -30,10 +30,11 @@ button.logo:after{content:"";position:absolute;left:-10px;top:-8px;width:150px;h
 .pg:after{content:"";position:absolute;right:-10px;top:-16px;width:64px;height:44px}
 .t{font-size:19px;color:#fff;line-height:1;flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .dm{color:#b9b4e8;border-left:2px solid #00e5ff;padding-left:6px;margin:5px 0;font-size:16px;line-height:1.05;flex:1;min-height:0;overflow:hidden;white-space:pre-line}
-.btns{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px}
-.btns.two{grid-template-columns:2fr 1fr}
+.btns{display:grid;grid-template-columns:3fr 2.3fr 1.6fr 1.6fr;gap:6px}
+.btns.two{grid-template-columns:3fr 2.3fr 1.6fr}
 .btn{font-family:'Press Start 2P';font-size:8px;height:44px;border:none;box-shadow:3px 3px 0 #000}
-.b1{background:#39ff14;color:#0b0620}.b2{background:#00e5ff;color:#0b0620}.b3{background:#3a2a6a;color:#e8e6ff}
+.b1{background:#39ff14;color:#0b0620}.b2{background:#00e5ff;color:#0b0620}.b3{background:#3a2a6a;color:#e8e6ff}.b4{background:#ffe600;color:#0b0620}
+.step{color:#ffe600;font-size:16px;line-height:1.05;margin-top:4px}
 .btn:active{background:#fff;color:#0b0620}
 .btn:disabled{opacity:.5}
 #toast{position:absolute;left:10px;right:10px;bottom:2px;height:20px;z-index:7;font-family:'Press Start 2P';font-size:7px;line-height:20px;padding:0 8px;background:#ffe600;color:#0b0620;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;visibility:hidden}

@@ -4,7 +4,7 @@
   <div class="top"><a class="logo" href="/">GIGBOT</a><a class="btn b2" href="/">BACK</a></div>
   <h2>PASTE A POST</h2>
   {% if error %}<p class="error" role="alert">{{ error }}
-    {% if duplicate %}{% if duplicate.status in ("new", "sent") %}
+    {% if duplicate %}{% if duplicate.status in ("new", "sent", "unknown") %}
     <a href="/?tab={{ duplicate.status }}&open={{ duplicate.id }}">Open it</a>{% else %}It is {{ duplicate.status }}.{% endif %}{% endif %}</p>{% endif %}
   <form method="post" action="/paste">
     <label>Link<input name="url" type="url" value="{{ v.url }}" required></label>

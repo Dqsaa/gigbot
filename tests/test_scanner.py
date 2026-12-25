@@ -7,17 +7,19 @@ from app import db, llm, notify, scanner
 from app.sources import SOURCES, base
 from tests.helpers import FakeClaude, bid, reddit, reply
 
-DM = "Hey, I can fix this. I'd start with the selectors.\nText me at x"
-BID = "The layout changed. I'd fix the selectors. How often does it run?"
+DM = "Hey, I can fix this. I'd start with the selectors."
+BID = "The layout changed. I'd fix the selectors."
+ENDING = "I can do it for $75 and have it done in 7 days. Want me to send a quick sample?"
 
 
 @pytest.fixture
-def world(monkeypatch):
+def world(monkeypatch, cfg):
     """Fake sources, Claude and Discord. world.screen is what Haiku answers."""
     class World:
         reddit, freelancer = [], []
         screen = {"fit": True, "score": 80, "reason": "Good.", "pay": "$70"}
         sent = []
+    cfg.sources.freelancer.enabled = True  # off by default, but the code stays
     w = World()
     w.sent, w.status = [], []
 
@@ -56,12 +58,18 @@ def test_full_run(cfg, world):
     world.reddit = [reddit(1), reddit(2, title="[For Hire] Python dev"), reddit(1)]
     world.freelancer = [bid(1), bid(2, reject="too many bids")]
     assert scanner.run_scan(cfg) == "reddit 3, freelancer 2, matched 2, fits 2"
-    assert db.gig(1)["message"].endswith(f"Text me at {cfg.dm.phone}")
-    assert [g["message"] for g in db.new_gigs() if g["kind"] == "bid"] == [BID]
+    assert db.gig(1)["message"] == f"{DM}\n{ENDING}"
+    assert [g["message"] for g in db.new_gigs() if g["kind"] == "bid"] == [f"{BID} {ENDING}"]
     assert sorted(titles(world)) == ["Python bid", "[Hiring] Python scraper"]
     calls = len(world.claude.requests)
     assert scanner.run_scan(cfg).endswith("matched 0, fits 0")
     assert len(world.claude.requests) == calls and len(world.sent) == 4  # a post and a message each
+
+
+def test_freelancer_is_not_asked_when_off(cfg, world):
+    cfg.sources.freelancer.enabled = False
+    world.freelancer = [bid(1)]
+    assert "freelancer" not in scanner.run_scan(cfg) and db.gig(1) is None
 
 
 def test_low_bids_stay_on_the_dashboard_only(cfg, world):

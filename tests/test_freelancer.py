@@ -35,9 +35,15 @@ def test_pay_in_usd(posts):
 
 def test_which_ones_pass(cfg, posts):
     reasons = {i: filters.check(p, cfg, NOW) for i, p in posts.items()}
-    assert reasons == {"1": None, "2": None, "3": "too many bids", "4": "low pay", "5": None, "6": "too old",
+    assert reasons == {"1": None, "2": None, "3": "too many bids", "4": None, "5": None, "6": "too old",
                        "8": None, "9": None}
     assert posts["8"].tags == [] and posts["8"].bonus == 0
+
+
+def test_minimum_hourly_pay_still_works(cfg, web):
+    cfg.filters.min_hourly_usd = 15.0
+    web(lambda request: httpx.Response(200, json=DATA))
+    assert {p.source_id: p.reject for p in freelancer.fetch(cfg)}["4"] == "low pay"
 
 
 def test_one_bad_query_is_fine_but_all_bad_is_down(cfg, web):

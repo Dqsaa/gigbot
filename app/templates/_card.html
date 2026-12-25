@@ -8,10 +8,12 @@
     <span class="tag s">{{ gig.label }}</span>
     {% for t in gig.tags|loads %}<span class="tag s">{{ t }}</span>{% endfor %}
     {% if gig.pay %}<span class="tag y">{{ gig.pay }}</span>{% endif %}
+    {% if gig.status == "unknown" %}<span class="tag u">UNKNOWN (V1)</span>{% endif %}
     <span class="age">{{ gig.posted_at|ago }}</span>
   </div>
   {% if is_open %}
   <a class="t" href="{{ gig.url }}" target="_blank" rel="noopener noreferrer">{{ gig.title }}</a>
+  {% if gig.status == "new" and first_step(gig) %}<div class="step">{{ first_step(gig) }}</div>{% endif %}
   <div class="dm"{% if kind.prompt %} data-edit="/gigs/{{ gig.id }}/edit"{% endif %}>
     {%- if not kind.prompt %}{{ gig.reason }}{% elif gig.message %}{{ gig.message }}
     {%- elif gig.draft_attempts >= 3 %}Draft failed. Tap REDO.{% elif gig.discord_status == "held" %}Lower score, so no draft yet. Tap REDO to write one.{% else %}Draft is on its way.{% endif -%}
@@ -20,15 +22,19 @@
     {% if gig.status == "new" %}
     <button class="btn b1" data-open="{{ gig.action_url }}" data-id="{{ gig.id }}"
             {% if kind.prompt %}data-copy="{{ gig.message or '' }}"{% endif %}>{{ "COPY + OPEN" if kind.prompt else "OPEN" }}</button>
+    <button class="btn b4" hx-post="/gigs/{{ gig.id }}/contacted" hx-swap="none">I SENT IT</button>
     {% if kind.prompt %}
     <button class="btn b2" hx-post="/gigs/{{ gig.id }}/redo" hx-swap="none" data-busy="WRITING..."
             hx-disabled-elt="#card-{{ gig.id }} .btn">REDO {{ kind.noun }}</button>
     <button class="btn b4" hx-get="/gigs/{{ gig.id }}/edit" hx-target="#card-{{ gig.id }} .dm" hx-swap="outerHTML">EDIT</button>
     {% endif %}
     <button class="btn b3" hx-get="/gigs/{{ gig.id }}/skip" hx-target="closest .btns" hx-swap="outerHTML">SKIP</button>
-    {% else %}
-    <button class="btn {{ 'b2' if gig.replied_at else 'b1' }}" hx-post="/gigs/{{ gig.id }}/replied" hx-swap="none">
-      {{- "UNDO REPLY" if gig.replied_at else "GOT REPLY" }}</button>
+    {% elif gig.status == "unknown" %}
+    <button class="btn b1" hx-post="/gigs/{{ gig.id }}/contacted" hx-swap="none">I SENT IT</button>
+    {% elif gig.status == "sent" %}{% set last, next = stages(gig) %}
+    {% if next %}<button class="btn b1" hx-post="/gigs/{{ gig.id }}/stage/{{ next }}" hx-swap="none">{{ STAGE_LABELS[next] }}</button>{% endif %}
+    <button class="btn b3" hx-post="/gigs/{{ gig.id }}/{{ 'stage/' ~ last if last else 'contacted' }}" hx-vals='{"on": "false"}'
+            hx-swap="none">UNDO {{ STAGE_LABELS[last] if last else "SENT" }}</button>
     {% endif %}
   </div>
   {% else %}

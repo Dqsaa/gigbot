@@ -36,7 +36,7 @@ def test_rss_shut_down(cfg, web):
 
 def test_rss_waits_out_one_429_and_skips_one_bad_sub(cfg, web):
     replies = [httpx.Response(429, headers={"x-ratelimit-reset": "36"}), httpx.Response(200, content=OK),
-               httpx.Response(404)] + [httpx.Response(200, content=GONE) for _ in range(4)]
+               httpx.Response(404)] + [httpx.Response(200, content=GONE) for _ in cfg.sources.reddit.subs[2:]]
     waits = web(lambda request: replies.pop(0))
     assert len(reddit_rss.fetch(cfg)) == 4
     assert waits[0] == 36 and all(5 <= w <= 10 for w in waits[1:])

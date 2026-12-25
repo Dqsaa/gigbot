@@ -19,9 +19,11 @@
     <span class="tag s">{{ gig.label }}</span>
     {% for t in gig.tags|loads %}<span class="tag s extra">{{ t }}</span>{% endfor %}
     {% if gig.pay %}<span class="tag y">{{ gig.pay }}</span>{% endif %}
+    {% if gig.delivered_at %}<span class="tag s">ON PHONE</span>{% endif %}
     <button class="pg" data-step="1" aria-label="Next gig">{{ i + 1 }}/{{ total }}{% if next_id %} ›{% endif %}</button>
   </div>
   <div class="t">{{ gig.title }}</div>
+  {% if gig.status == "new" and first_step(gig) %}<div class="step">{{ first_step(gig) }}</div>{% endif %}
   <div class="dm"{% if gig.message or not kind.prompt %} data-full{% endif %}>
     {%- if not kind.prompt %}{{ gig.reason }}{% elif gig.message %}{{ gig.message }}
     {%- elif gig.draft_attempts >= 3 %}Draft failed. Tap REDO.{% elif gig.discord_status == "held" %}Lower score, so no draft yet. Tap REDO to write one.{% else %}Draft is on its way.{% endif -%}
@@ -29,6 +31,8 @@
   <div class="btns{{ '' if kind.prompt else ' two' }}">
     <button class="btn b1" data-sfx="send" hx-post="/gigs/{{ gig.id }}/send" hx-swap="none" data-busy="SENDING..."
             hx-disabled-elt=".btns .btn">SEND TO PHONE</button>
+    <button class="btn b4" hx-post="/gigs/{{ gig.id }}/contacted" hx-swap="none"
+            hx-disabled-elt=".btns .btn">I SENT IT</button>
     {% if kind.prompt %}
     <button class="btn b2" data-sfx="redo" hx-post="/gigs/{{ gig.id }}/redo" hx-swap="none" data-busy="WRITING..."
             hx-disabled-elt=".btns .btn">REDO</button>

@@ -14,13 +14,23 @@ def test_save_then_load_is_identical(cfg):
     cfg.filters.keywords = ['we"ird\\', "café", "sql"]
     cfg.sources.reddit.subs = ["forhire"]
     cfg.discord.tags.apply = "123456789012345678"
+    cfg.portfolio = [{"name": 'A "scraper"', "url": "https://github.com/a/book-scraper", "fits": ["scrap*", "csv"]}]
     config.save(cfg)
     assert config.load() == cfg
 
 
+def test_defaults_match_the_goal(cfg):
+    for c in (cfg, config.Config()):
+        assert not c.sources.freelancer.enabled and c.filters.min_hourly_usd == 0
+    assert "slavelabour" in cfg.sources.reddit.subs
+
+
 @pytest.mark.parametrize("change, name", [
-    (lambda c: setattr(c.dm, "phone", "000-000-0000"), "dm.phone"),
-    (lambda c: setattr(c.dm, "phone", "000–000 0000"), "dm.phone"),
+    (lambda c: setattr(c.offer, "intro_price_usd", 0), "intro_price_usd"),
+    (lambda c: setattr(c.offer, "delivery_days", 0), "delivery_days"),
+    (lambda c: setattr(c, "portfolio", [{"name": "a", "url": "x"}]), "portfolio 1"),
+    (lambda c: setattr(c, "portfolio", [{"name": "a", "url": "javascript:x", "fits": ["b"]}]), "portfolio 1: url"),
+    (lambda c: setattr(c, "portfolio", [{"name": "a", "url": "", "fits": []}]), "portfolio 1: fits"),
     (lambda c: setattr(c.scan, "interval_minutes", 5), "interval_minutes"),
     (lambda c: setattr(c.scan, "timezone", "Mars/Base"), "timezone"),
     (lambda c: setattr(c.filters, "keywords", []), "keywords"),
@@ -43,7 +53,7 @@ def test_bad_values_name_the_setting(cfg, change, name):
 
 
 @pytest.mark.parametrize("text, name", [
-    ("[dm]\nphoen = '1'", "dm.phoen"), ("[dm]\ndaily_goal = 'two'", "dm.daily_goal"),
+    ("[dm]\nphone = '1'", "dm.phone"), ("[dm]\ndaily_goal = 'two'", "dm.daily_goal"),
     ("[sources.myspace]\nenabled = true", "sources.myspace"), ("[dm", "config.toml"),
 ])
 def test_bad_files(text, name):

@@ -45,7 +45,8 @@ def test_screen_request_and_cost(cfg, claude):
     assert sent["model"] == "claude-haiku-5-5"
     assert sent["output_config"]["effort"] == "low" and sent["output_config"]["format"]["type"] == "json_schema"
     assert not {"temperature", "top_p", "top_k", "thinking", "tool_choice"} & set(sent)
-    assert "under $15 per hour" in sent["system"]
+    assert "Low pay is fine" in sent["system"] and "per hour" not in sent["system"]
+    assert all(rule in sent["system"] for rule in ("scam", "pay anything", 'unpaid "test project"'))
     assert sent["messages"][0]["content"].count("</post>") == 1  # a post cannot close the tag
     assert db.month_spend(cfg) == pytest.approx((1000 * 0.10 + 100 * 0.50) / 1e6)
 
@@ -65,20 +66,31 @@ def test_body_is_capped(cfg, claude):
 
 
 def test_dm_draft(cfg, claude):
-    cfg.dm.phone = "111 222 3333"
-    fake = claude(reply("Hey, I can fix your front-end.\nText me at 999"))
+    cfg.offer.intro_price_usd, cfg.offer.delivery_days = 40, 3
+    cfg.portfolio = [{"name": "sheet tool", "url": "https://x.test/sheet", "fits": ["excel"]},
+                     {"name": "book scraper", "url": "https://x.test/book-scraper", "fits": ["scrap*", "python"]}]
+    fake = claude(reply("Hey, your front-end broke. I'd check the logs first. It costs $500."))
     text = llm.draft(fit(reddit(1)), cfg)
-    assert text == "Hey, I can fix your front end.\nText me at 111 222 3333"
+    assert text == ("Hey, your front end broke. I'd check the logs first.\n"
+                    "Here's something I worked on: book scraper, https://x.test/book-scraper\n"
+                    "I can do it for $40 and have it done in 3 days. Want me to send a quick sample?")
     assert fake.requests[0]["model"] == "claude-opus-5-5" and "Reddit DMs" in fake.requests[0]["system"]
-    assert "Text me at 111 222 3333" in fake.requests[0]["system"]
 
 
-def test_bid_request_never_has_the_phone(cfg, claude):
-    cfg.dm.phone = "111 222 3333"
+def test_proof_must_fit_and_have_a_link(cfg):
+    cfg.portfolio = [{"name": "a", "url": "", "fits": ["python"]}, {"name": "b", "url": "https://b", "fits": ["excel"]}]
+    assert llm.best_proof({"title": "Python help", "body": ""}, cfg) is None
+    assert llm.best_proof({"title": "Python help", "body": "with Excel"}, cfg)["name"] == "b"
+
+
+def test_bid_never_has_a_link(cfg, claude):
+    cfg.portfolio = [{"name": "bid tool", "url": "https://x.test/tool", "fits": ["python"]}]
     fake = claude(reply("The layout changed. I'd fix the selectors. How often does it run?"))
-    assert "Text me" not in llm.draft(fit(bid(1)), cfg, previous="Old bid.")
+    assert llm.draft(fit(bid(1)), cfg, previous="Old bid.") == (
+        "The layout changed. I'd fix the selectors. I can do it for $75 and have it done in 7 days. "
+        "Want me to send a quick sample?")
     everything = json.dumps(fake.requests[0])
-    assert "111 222 3333" not in everything and "{phone}" not in everything
+    assert "x.test" not in everything
     assert "Freelancer.com bans" in everything and "Old bid." in everything
 
 

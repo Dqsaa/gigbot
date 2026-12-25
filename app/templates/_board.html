@@ -10,27 +10,37 @@
 </div>
 <div class="grid">
   <div class="side">
-    {% for label, value, to in [("NEW GIGS", stats.new|pad, "new"), ("DMS SENT", stats.sent|pad, "sent"),
+    {% for label, value, to in [("NEW GIGS", stats.new|pad, "new"), ("CONTACTED", stats.sent|pad, "sent"),
                                 ("REPLIES", stats.replied|pad, "replied"), ("STREAK", stats.streak ~ "D", "sent")] %}
     <button class="st" hx-get="/partials/board?tab={{ to }}" hx-target="#board" hx-swap="outerHTML">
       <span class="l">{{ label }}</span><span class="v">{{ value }}</span>
-      {% if label == "DMS SENT" %}<span class="goal">TODAY {{ stats.today }}/{{ cfg.dm.daily_goal }}</span>{% endif %}
+      {% if label == "CONTACTED" %}<span class="goal">TODAY {{ stats.today }}/{{ cfg.dm.daily_goal }}</span>{% endif %}
     </button>
     {% endfor %}
   </div>
   <div class="main">
     <div class="tabs">
-      {% for name, count in [("new", stats.new), ("sent", stats.sent), ("replied", stats.replied)] %}
+      {% for name, text in [("new", "NEW " ~ stats.new), ("sent", "SENT " ~ stats.sent), ("replied", "REPLIED " ~ stats.replied),
+                            ("funnel", "FUNNEL"), ("unknown", "UNKNOWN (V1) " ~ stats.unknown)] if name != "unknown" or stats.unknown %}
       <button class="tab{{ ' on' if tab == name }}" hx-get="/partials/board?tab={{ name }}" hx-target="#board"
-              hx-swap="outerHTML" {% if tab == name %}aria-current="page"{% endif %}>{{ name|upper }} {{ count }}</button>
+              hx-swap="outerHTML" {% if tab == name %}aria-current="page"{% endif %}>{{ text }}</button>
       {% endfor %}
     </div>
     <div class="list">
-      {% for gig in gigs %}{% include "_card.html" %}{% else %}
-      <div class="empty">no gigs yet · next scan soon</div>
+      {% if tab == "funnel" %}
+      <table class="funnel">
+        <tr><th></th>{% for row in funnel %}<th>{{ row.source|upper }}</th>{% endfor %}<th>ALL</th></tr>
+        {% for stage, label in {"contacted": "CONTACTED"}|items|list + STAGE_LABELS|items|list %}
+        <tr><th>{{ label }}</th>{% for row in funnel %}<td>{{ row[stage] }}</td>{% endfor %}<td>{{ funnel|sum(attribute=stage) }}</td></tr>
+        {% endfor %}
+      </table>
+      {% endif %}
+      {% for gig in gigs %}{% include "_card.html" %}{% else %}{% if tab != "funnel" %}
+      <div class="empty">no gigs yet · next scan soon</div>{% endif %}
       {% endfor %}
     </div>
-    <div class="hint">tap a gig to open it{% if tab == "new" %} · swipe left to skip{% endif %}</div>
+    <div class="hint">{% if tab == "funnel" %}counts only clients you marked I SENT IT{% elif tab == "unknown" %}V1 only knew these reached your phone. Tap I SENT IT if you really messaged them
+      {%- else %}tap a gig to open it{% if tab == "new" %} · swipe left to skip{% endif %}{% endif %}</div>
   </div>
 </div>
 </div>

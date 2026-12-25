@@ -81,7 +81,7 @@ def test_local_access_needs_a_local_host_name():
 # Pages
 
 def test_every_page_renders_empty_and_full(local):
-    paths = ["/", "/?tab=sent", "/?tab=replied", "/?tab=nonsense&open=99", "/kiosk", "/partials/kiosk", "/kiosk/menu",
+    paths = ["/", "/?tab=sent", "/?tab=replied", "/?tab=funnel", "/?tab=unknown", "/?tab=nonsense&open=99", "/kiosk", "/partials/kiosk", "/kiosk/menu",
              "/settings", "/skipped", "/paste", "/login"]
     for path in paths:
         assert local.get(path).status_code == 200, path
@@ -188,39 +188,69 @@ def test_kiosk_menu_qr_has_no_pin(local, monkeypatch, cfg):
 
 # Actions
 
-def test_send_marks_sent_only_if_discord_took_it(local, monkeypatch):
+def test_send_to_phone_is_not_a_contact(local, monkeypatch, cfg):
     fit(reddit(1))
     monkeypatch.setattr(notify, "post", lambda payload, *a, **k: ("stop", "webhook is missing or was deleted", {}))
     r = local.post("/gigs/1/send")
     assert "NOT SENT" in events(r)["toast"] and "refresh" not in events(r)
-    assert db.gig(1)["status"] == "new"
+    assert db.gig(1)["delivered_at"] is None
     monkeypatch.setattr(notify, "post", lambda payload, *a, **k: ("sent", "", {"channel_id": "t1"}))
     assert events(local.post("/gigs/1/send"))["refresh"] is True
-    first = db.gig(1)["sent_at"]
-    assert db.gig(1)["status"] == "sent"
-    db.update(1, sent_at=first - 100)
-    local.post("/gigs/1/send")
-    assert db.gig(1)["sent_at"] == first - 100
+    gig = db.gig(1)
+    assert gig["status"] == "new" and gig["delivered_at"] and gig["sent_at"] is None
+    assert db.stats(cfg)["sent"] == 0 and "ON PHONE" in local.get("/kiosk").text
+    local.post("/gigs/1/contacted")
+    assert db.stats(cfg)["sent"] == 1
 
 
 def test_open_skip_and_reply(local):
     fit(reddit(1))
     fit(reddit(2))
     local.post("/gigs/1/opened")
-    local.post("/gigs/1/replied")
+    assert db.gig(1)["status"] == "new" and db.gig(1)["delivered_at"]
+    assert events(local.post("/gigs/1/contacted"))["toast"] == "CLIENT CONTACTED"
+    assert "GOT REPLY" in local.get("/?tab=sent").text and "UNDO SENT" in local.get("/?tab=sent").text
+    local.post("/gigs/1/stage/replied")
     assert db.gig(1)["status"] == "sent" and db.gig(1)["replied_at"]
-    assert "UNDO REPLY" in local.get("/?tab=replied").text
-    local.post("/gigs/1/replied")
+    html = local.get("/?tab=replied").text
+    assert "UNDO GOT REPLY" in html and "CALL OR QUOTE" in html
+    local.post("/gigs/1/stage/replied", data={"on": "false"})
     assert db.gig(1)["replied_at"] is None
+    assert local.post("/gigs/1/stage/status").status_code == 404
     local.post("/gigs/2/skip", data={"reason": "LOW PAY"})
     assert db.gig(2)["skip_reason"] == "LOW PAY" and "LOW PAY" in local.get("/skipped").text
     local.post("/gigs/1/skip")  # a sent gig cannot be skipped by a late tap
     assert db.gig(1)["status"] == "sent"
+    assert events(local.post("/gigs/2/contacted"))["toast"] == "THIS GIG WAS SKIPPED"
+    local.post("/gigs/1/contacted", data={"on": "false"})
+    assert db.gig(1)["status"] == "new" and db.gig(1)["sent_at"] is None
+
+
+def test_funnel_and_unknown_tabs(local):
+    fit(reddit(1))
+    fit(reddit(2))
+    db.mark_sent(1, int(time.time()))
+    db.set_stage(1, "won", True, int(time.time()))
+    html = local.get("/?tab=funnel").text
+    table = re.sub(r"<[^>]+>|\s+", " ", html[html.index("<table"):html.index("</table")])
+    assert re.sub(" +", " ", table).strip() == (
+        "REDDIT ALL CONTACTED 1 1 GOT REPLY 1 1 CALL OR QUOTE 1 1 WON 1 1 FINISHED 0 0 TESTIMONIAL 0 0")
+    assert "UNKNOWN (V1)" not in html
+    db.update(2, status="unknown")
+    assert "UNKNOWN (V1) 1" in local.get("/").text and "I SENT IT" in local.get("/?tab=unknown").text
+
+
+def test_slavelabour_card_says_to_comment_first(local):
+    fit(reddit(1))
+    assert "$bid" not in local.get("/").text
+    db.update(1, label="r/slavelabour")
+    for path in ("/", "/kiosk"):
+        assert "FIRST comment $bid" in local.get(path).text
 
 
 def test_actions_on_missing_or_hidden_gigs(local):
     db.add(reddit(1), "no keyword", int(time.time()))
-    for path in ("send", "opened", "redo", "skip", "replied", "message"):
+    for path in ("send", "opened", "redo", "skip", "contacted", "stage/won", "message"):
         assert local.post(f"/gigs/1/{path}").status_code == 404, path
         assert local.post(f"/gigs/77/{path}").status_code == 404, path
 
@@ -228,14 +258,14 @@ def test_actions_on_missing_or_hidden_gigs(local):
 def test_redo_drafts_a_held_bid(local, monkeypatch):
     fit(bid(1), score=60, message=None, discord_status="held")
     assert "Tap REDO to write one" in local.get("/").text and "Tap REDO to write one" in local.get("/kiosk").text
-    monkeypatch.setattr(llm, "make_client", lambda: FakeClaude(lambda r: reply("I can fix it. Is it urgent?")))
+    monkeypatch.setattr(llm, "make_client", lambda: FakeClaude(lambda r: reply("The page broke. I'd fix it.")))
     local.post("/gigs/1/redo")
-    assert db.gig(1)["message"] == "I can fix it. Is it urgent?" and db.gig(1)["discord_status"] == "held"
+    assert db.gig(1)["message"].startswith("The page broke. I'd fix it. I can do it for $75") and db.gig(1)["discord_status"] == "held"
 
 
 def test_redo(local, monkeypatch, cfg):
     fit(reddit(1), message="Old text")
-    fake = FakeClaude(lambda request: reply("Brand new text"))
+    fake = FakeClaude(lambda request: reply("Brand new text. And more."))
     monkeypatch.setattr(llm, "make_client", lambda: fake)
     assert events(local.post("/gigs/1/redo"))["toast"] == "NEW DRAFT READY"
     assert db.gig(1)["message"].startswith("Brand new text")
@@ -250,7 +280,7 @@ def test_editing_cleans_by_kind(local):
     fit(reddit(1))
     fit(bid(1))
     r = local.post("/gigs/1/message", data={"message": "My own - text"})
-    assert db.gig(1)["message"] == "My own, text\nText me at 000 000 0000"
+    assert db.gig(1)["message"] == "My own, text"
     assert "CLEANED" in events(r)["toast"] and 'id="card-1"' in r.text
     local.post("/gigs/2/message", data={"message": "I can fix it. Is it urgent? Email me at a@b.com."})
     assert db.gig(2)["message"] == "I can fix it. Is it urgent?"
@@ -313,7 +343,7 @@ def test_settings_round_trip(local, cfg):
 
 
 @pytest.mark.parametrize("change, message", [
-    ({"phone": "000-000-0000"}, "dm.phone"), ({"interval_minutes": "soon"}, "interval_minutes"),
+    ({"intro_price_usd": "0"}, "intro_price_usd"), ({"interval_minutes": "soon"}, "interval_minutes"),
     ({"draft_model": "mystery"}, "no price"), ({"keywords": ""}, "keywords"),
 ])
 def test_bad_settings_change_nothing(local, cfg, change, message):

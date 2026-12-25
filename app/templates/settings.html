@@ -42,8 +42,9 @@
     <h2>FILTERS</h2>
     {{ area("keywords", "Keywords", "one per line. A trailing * matches any ending.") }}
     <h2>MESSAGES</h2>
-    {{ field("phone", "Phone for DMs", "digits and spaces, no dashes. Never used in bids.") }}
-    {{ field("daily_goal", "Daily goal", "", "number") }}
+    {{ field("intro_price_usd", "Your price in USD", "goes in every DM and bid", "number") }}
+    {{ field("delivery_days", "Days to deliver", "goes in every DM and bid", "number") }}
+    {{ field("daily_goal", "Clients to contact per day", "", "number") }}
     <h2>SCHEDULE</h2>
     {{ field("interval_minutes", "Minutes between scans", "30 or more", "number") }}
     {{ field("quiet_start", "Quiet hours start", "HH:MM") }}

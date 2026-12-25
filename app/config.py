@@ -10,8 +10,6 @@ from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
-from app.text import DASHES
-
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
@@ -31,7 +29,7 @@ class Scan:
 @dataclass
 class Filters:
     keywords: list = field(default_factory=lambda: ["python"])
-    min_hourly_usd: float = 15.0
+    min_hourly_usd: float = 0.0
 
 
 @dataclass
@@ -47,7 +45,7 @@ class RedditSource:
 
 @dataclass
 class FreelancerSource:
-    enabled: bool = True
+    enabled: bool = False
     max_age_hours: int = 6
     max_bids: int = 25
     sweet_min_usd: float = 30.0
@@ -63,8 +61,13 @@ class Sources:
 
 @dataclass
 class Dm:
-    phone: str = "000 000 0000"
     daily_goal: int = 2
+
+
+@dataclass
+class Offer:
+    intro_price_usd: int = 75
+    delivery_days: int = 7
 
 
 @dataclass
@@ -110,9 +113,11 @@ class Config:
     filters: Filters = field(default_factory=Filters)
     sources: Sources = field(default_factory=Sources)
     dm: Dm = field(default_factory=Dm)
+    offer: Offer = field(default_factory=Offer)
     llm: Llm = field(default_factory=Llm)
     discord: Discord = field(default_factory=Discord)
     dashboard: Dashboard = field(default_factory=Dashboard)
+    portfolio: list = field(default_factory=list)  # {name, url, fits}
 
     @property
     def tz(self):
@@ -173,10 +178,15 @@ def validate(cfg):
     need(_words(freelancer.queries), "sources.freelancer.queries: needs at least one query, none blank")
     for name in ("reddit", "freelancer"):
         need(getattr(cfg.sources, name).max_age_hours > 0, f"sources.{name}.max_age_hours: must be above 0")
-    need(len(re.sub(r"\D", "", cfg.dm.phone)) >= 7 and re.fullmatch(r"[\d +().]+", cfg.dm.phone),
-         "dm.phone: use digits and spaces only, no dashes")
-    need(not re.search(DASHES, cfg.dm.phone), "dm.phone: must not contain dashes")
     need(cfg.dm.daily_goal >= 0, "dm.daily_goal: must be 0 or more")
+    need(cfg.offer.intro_price_usd > 0, "offer.intro_price_usd: must be above 0")
+    need(cfg.offer.delivery_days > 0, "offer.delivery_days: must be above 0")
+    for i, item in enumerate(cfg.portfolio, 1):
+        need(isinstance(item, dict) and set(item) == {"name", "url", "fits"}, f"portfolio {i}: needs name, url and fits")
+        need(isinstance(item["name"], str) and item["name"].strip(), f"portfolio {i}: name is blank")
+        need(isinstance(item["url"], str) and re.fullmatch(r"https?://\S+|", item["url"]),
+             f"portfolio {i}: url must start with https://, or be blank")
+        need(isinstance(item["fits"], list) and _words(item["fits"]), f"portfolio {i}: fits needs at least one word")
     need(cfg.llm.monthly_budget_usd >= 0, "llm.monthly_budget_usd: must be 0 or more")
     need(cfg.llm.body_char_limit > 0, "llm.body_char_limit: must be above 0")
     for key in ("screen_model", "draft_model"):
@@ -218,6 +228,8 @@ def load(file=None):
 def _value(v):
     if isinstance(v, list):
         return "[" + ", ".join(_value(x) for x in v) + "]"
+    if isinstance(v, dict):
+        return "{" + ", ".join(f"{key} = {_value(x)}" for key, x in v.items()) + "}"
     return json.dumps(v, ensure_ascii=False).replace("\x7f", "\\u007f")
 
 

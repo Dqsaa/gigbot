@@ -20,7 +20,7 @@ def check(post, cfg, now):
             return "no author"
         if not TAG_RE.search(post.title):
             return "no tag"
-    if not keyword_re(cfg.filters.keywords).search(post.title):
+    if not keyword_re(cfg.filters.keywords).search(f"{post.title}\n{post.body}"):
         return "no keyword"
     return None
 

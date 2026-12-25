@@ -9,15 +9,16 @@ Finds freelance IT, data and coding gigs, drafts a message for each with Claude,
 
 ## What it does
 
-- **Freelancer.com:** searched every 30 minutes. Claude drafts a bid with no contact details for the strong matches, and for any other when you tap REDO.
 - **Reddit:** posts come in through a small API or the paste page. Claude drafts a DM.
+- **Freelancer.com:** off by default, because section 33 of their terms bars automated access without written permission. The code is still there.
 - **Anything else:** paste it on the dashboard.
 - **Discord:** good gigs become forum posts with the message ready to copy on your phone.
+- **Honest counts:** a client counts as contacted only when you tap I SENT IT. The FUNNEL tab then follows replies, quotes, wins, finished jobs and testimonials for each source.
 - **Two dashboards:** the Pi's touch screen, and a phone and desktop page behind a PIN.
 - **Spending cap:** GIGBOT stops calling Claude when it reaches the monthly limit you set.
 
 <p align="center">
-  <img src="docs/kiosk.png" width="560" alt="The GIGBOT screen: four neon stat tiles above one gig card with its rarity, its drafted message and SEND TO PHONE, REDO and SKIP buttons">
+  <img src="docs/kiosk.png" width="560" alt="The GIGBOT screen: four neon stat tiles above one gig card with its rarity, its drafted message and SEND TO PHONE, I SENT IT, REDO and SKIP buttons">
 </p>
 
 ## Gig rarities
@@ -46,7 +47,7 @@ In Git Bash, in this folder:
 ```bash
 py -3.13 -m venv .venv
 .venv/Scripts/python -m pip install -r requirements-dev.txt
-cp config.example.toml config.toml      # then put your phone number in it, with spaces
+cp config.example.toml config.toml      # then set your price and portfolio, see below
 cp .env.example .env                    # then fill it in, see below
 .venv/Scripts/python -m pytest
 .venv/Scripts/python -m app.main
@@ -77,6 +78,13 @@ GIGBOT_DB=demo.db .venv/Scripts/python -m app.main
 
 Never commit `.env` or `config.toml`.
 
+### Your offer and portfolio
+
+Claude writes only the first two sentences of each message. GIGBOT adds the rest from `config.toml`:
+
+- `[offer]` holds your price and delivery days. Every draft uses them, even if the post lists a lower budget, so check before you send.
+- Each `[[portfolio]]` block holds a `name`, a `url` and a list of `fits` words. The block with the most words found in the post is linked in the DM. If none match, there is no link. Bids never get one, because Freelancer bans links.
+
 ### Discord forum tags (optional)
 
 1. In the forum channel's settings, add the tags `Reddit DM`, `Freelancer bid`, `Apply` and `Fit 90+`.
@@ -84,7 +92,7 @@ Never commit `.env` or `config.toml`.
 3. Right click each tag in the forum on desktop and copy its ID. A webhook cannot look these up.
 4. Paste them in `config.toml` under `[discord.tags]`, in quotes.
 
-Blank or wrong IDs only mean posts without tags. A webhook also cannot change tags later or close posts, so posts stay open after you tap SENT or SKIP.
+Blank or wrong IDs only mean posts without tags. A webhook also cannot change tags later or close posts, so posts stay open after you tap I SENT IT or SKIP.
 
 ### Check each part
 
@@ -136,7 +144,9 @@ sudo reboot
 
 - Swipe left or right to change gigs, and swipe up to skip.
 - Tap the message to read all of it.
-- Tap SCAN NOW to check Freelancer right away. Reddit posts only arrive when something sends them in.
+- SEND TO PHONE posts the gig to your Discord. Tap I SENT IT after you really message the client.
+- On r/slavelabour gigs, comment `$bid` on the post before you send the DM. The card reminds you.
+- Tap SCAN NOW to check the sources that are on right away. Reddit posts only arrive when something sends them in.
 - Tap the logo for a QR code that opens the dashboard on your phone.
 
 ### Sound
@@ -191,6 +201,8 @@ GIGBOT keeps scanning either way, and Discord and the phone dashboard still work
 To send many at once, save a JSON list of posts as `feed_out/posts.json`, put GIGBOT_URL and GIGBOT_PASTE_KEY in `.env`, and run `python tools/feed.py`. It sends a file once and logs each result in `feed_out/feed.log`. Try it with `tests/fixtures/feed_sample.json`.
 
 ## Update the Pi
+
+Coming from V1: delete the `phone` line under `[dm]` in `config.toml` first, or GIGBOT will not start. Gigs that V1 called sent move to an UNKNOWN (V1) tab, because V1 only knew they reached your phone.
 
 ```bash
 cd ~/gigbot && git pull && .venv/bin/pip install -r requirements.txt

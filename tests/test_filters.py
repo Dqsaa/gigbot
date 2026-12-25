@@ -6,8 +6,8 @@ from app.sources.base import Post, reddit_post
 NOW = 1_797_150_000
 
 
-def post(title, author="bob", age=0, **kw):
-    return reddit_post("t3_x", "forhire", title, "", author, "https://x", NOW - age, **kw)
+def post(title, author="bob", age=0, body="", **kw):
+    return reddit_post("t3_x", "forhire", title, body, author, "https://x", NOW - age, **kw)
 
 
 @pytest.mark.parametrize("title, reason", [
@@ -20,6 +20,12 @@ def post(title, author="bob", age=0, **kw):
 ])
 def test_reddit_titles(cfg, title, reason):
     assert filters.check(post(title), cfg, NOW) == reason
+
+
+def test_keywords_in_the_body_count(cfg):
+    assert filters.check(post("[Task] Need help today", body="Clean up my Excel file"), cfg, NOW) is None
+    assert filters.check(post("[Task] Need help today", body="Walk my dog"), cfg, NOW) == "no keyword"
+    assert filters.check(post("Need help today", body="[Hiring] Excel"), cfg, NOW) == "no tag"  # titles only
 
 
 @pytest.mark.parametrize("author", ["", "[deleted]", "AutoModerator", None])

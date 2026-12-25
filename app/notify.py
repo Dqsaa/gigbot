@@ -11,7 +11,7 @@ import httpx
 
 from app import config, db
 from app.config import parse_hhmm
-from app.kinds import KINDS
+from app.kinds import KINDS, first_step
 
 log = logging.getLogger("gigbot.notify")
 LOCK = threading.RLock()  # two senders at once would open two posts for one gig
@@ -56,7 +56,8 @@ def build_post(gig, cfg, silent=False):
     if kind.to_person:
         facts.append(f"u/{author}")
         links.insert(0, _link("Open post", gig["url"]))
-    lines = [_cut(" · ".join(facts), 500), _cut(_plain(gig["reason"]), 600), " · ".join(links)]
+    lines = [_cut(" · ".join(facts), 500), _cut(_plain(gig["reason"]), 600), " · ".join(links),
+             first_step(gig)]
     if kind.prompt and not gig["message"]:
         lines.append("No draft yet. Open the dashboard and tap REDO.")
     tags = cfg.discord.tags
@@ -196,7 +197,7 @@ def flush(cfg):
 
 def online(cfg):
     if not is_quiet(cfg):
-        status("GIGBOT online. Watching Freelancer and the Reddit feeder.")
+        status("GIGBOT online.")
 
 
 def samples():
@@ -204,7 +205,7 @@ def samples():
     return [
         common | {"kind": "dm", "label": "r/forhire", "title": "[Hiring] Sample DM gig", "pay": "$70",
                   "reason": "Clear scraping task with fair pay.",
-                  "message": "Hey, this is a sample DM.\nText me at 000 000 0000",
+                  "message": "Hey, this is a sample DM.\nWant me to send a quick sample?",
                   "author": "spez", "action_url": "https://www.reddit.com/user/spez/"},
         common | {"kind": "bid", "label": "Freelancer", "tags": '["4 BIDS"]', "title": "Sample bid gig",
                   "pay": "$30 to $150", "reason": "Small fix with a clear goal.",

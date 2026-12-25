@@ -2,9 +2,8 @@ import re
 
 import pytest
 
-from app.text import DASHES, finish_bid, finish_dm, html_to_text, strip_dashes
-
-PHONE = "000 000 0000"
+from app.config import Offer
+from app.text import DASHES, assemble, finish_bid, finish_dm, html_to_text, strip_dashes
 
 
 @pytest.mark.parametrize("raw, clean", [
@@ -35,12 +34,22 @@ def test_every_dash_character_is_removed(code):
 
 
 def test_finish_dm():
-    assert finish_dm("Hey, I can fix it.\nText me at 240-555-1234", PHONE) == f"Hey, I can fix it.\nText me at {PHONE}"
-    assert finish_dm("Hey, I can fix it.", PHONE).count("Text me at") == 1
-    assert finish_dm('"Hey there. Text me at 1 2 3!"', PHONE) == f"Hey there.\nText me at {PHONE}"
-    assert finish_dm("```\nHey `you`.\n```", PHONE) == f"Hey 'you'.\nText me at {PHONE}"
-    assert finish_dm("Text me at 000 000 0000", PHONE) is None
-    assert finish_dm("", PHONE) is None
+    assert finish_dm('"Hey - I can fix it."') == "Hey, I can fix it."
+    assert finish_dm("```\nHey `you`.\n```") == "Hey 'you'."
+    assert finish_dm("See https://x.test/a-b-c - ok") == "See https://x.test/a-b-c, ok"
+    assert finish_dm("odd \ue000 character") == "odd character"
+    assert finish_dm(" . ") is None and finish_dm("") is None
+
+
+@pytest.mark.parametrize("extra", [
+    "I can do it for $500.", "That's 200 dollars.", "Done in 2 days.", "You'll have it by tomorrow.",
+    "I'd finish within a few hours.", "Is that ok?", "See https://evil.test.", "Text me at 240 555 1234.",
+])
+def test_only_the_config_sets_price_time_and_question(extra):
+    good = "Your scraper broke. I'd fix the selectors first."
+    ending = "I can do it for $60 and have it done in 1 day. Want me to send a quick sample?"
+    assert assemble(f"{good} {extra}", Offer(60, 1)) == f"{good} {ending}"
+    assert assemble(f"Your scraper broke. {extra}", Offer(60, 1)) is None
 
 
 @pytest.mark.parametrize("bad", [

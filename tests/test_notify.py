@@ -60,6 +60,12 @@ def test_bid_and_apply_posts(cfg):
     assert "No draft yet" in lines(fit(bid(3), message=None), cfg)[3]
 
 
+def test_slavelabour_shows_the_bid_comment_step(cfg):
+    gig = fit(reddit(1))
+    assert "$bid" not in "".join(lines(gig, cfg))
+    assert any("comment $bid" in line for line in lines(gig | {"label": "r/slavelabour"}, cfg))
+
+
 def test_tags(cfg):
     assert notify.build_post(fit(reddit(1), score=95), cfg)["applied_tags"] == []
     cfg.discord.tags.reddit_dm, cfg.discord.tags.freelancer_bid = DM_TAG, BID_TAG

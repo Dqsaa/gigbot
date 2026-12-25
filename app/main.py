@@ -25,7 +25,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import config, db, llm, notify, scanner
 from app.config import SUB_RE
-from app.kinds import KINDS, RARITIES, rarity
+from app.kinds import KINDS, RARITIES, first_step, rarity
 from app.sources.base import Post, reddit_post
 
 log = logging.getLogger("gigbot.web")
@@ -33,7 +33,9 @@ LOCAL = ("127.0.0.1", "::1")
 MAX_PASTE_BYTES = 100_000
 PASTES_PER_MINUTE = 60
 SKIP_REASONS = ("LOW PAY", "NOT MY SKILL", "SKETCHY", "OTHER")
-TABS = ("new", "sent", "replied")
+TABS = ("new", "sent", "replied", "unknown", "funnel")
+STAGE_LABELS = {"replied": "GOT REPLY", "quoted": "CALL OR QUOTE", "won": "WON", "finished": "FINISHED",
+                "testimonial": "TESTIMONIAL"}
 
 
 # Scheduler
@@ -273,7 +275,15 @@ def static(path):
     return f"/static/{path}?v={(config.ROOT / 'app/static' / path).stat().st_mtime_ns}"
 
 
-templates.env.globals.update(static=static, KINDS=KINDS, RARITIES=RARITIES, SKIP_REASONS=SKIP_REASONS)
+def stages(gig):
+    """(last stage reached, next one). Either can be None."""
+    done = [s for s, column in db.STAGES.items() if gig[column]]
+    left = [s for s, column in db.STAGES.items() if not gig[column]]
+    return (done[-1] if done else None), (left[0] if left else None)
+
+
+templates.env.globals.update(static=static, stages=stages, first_step=first_step, STAGE_LABELS=STAGE_LABELS,
+                             KINDS=KINDS, RARITIES=RARITIES, SKIP_REASONS=SKIP_REASONS)
 
 
 def page(request, name, **context):
@@ -288,7 +298,7 @@ def act(toast=None, refresh=True):
 
 def find(gig_id):
     gig = db.gig(gig_id)
-    if not gig or gig["status"] not in ("new", "sent", "skipped"):
+    if not gig or gig["status"] not in ("new", "sent", "skipped", "unknown"):
         raise HTTPException(404)
     return gig
 
@@ -303,10 +313,12 @@ def common(cfg):
 def board(tab, open_id):
     cfg = config.load()
     tab = tab if tab in TABS else "new"
-    gigs = db.new_gigs() if tab == "new" else db.sent_gigs(replied=tab == "replied")
+    gigs = {"new": db.new_gigs, "unknown": db.unknown_gigs, "funnel": list}.get(
+        tab, lambda: db.sent_gigs(replied=tab == "replied"))()
     if open_id not in [g["id"] for g in gigs]:
         open_id = gigs[0]["id"] if gigs else 0
-    return common(cfg) | {"tab": tab, "gigs": gigs, "open_id": open_id}
+    return common(cfg) | {"tab": tab, "gigs": gigs, "open_id": open_id,
+                          "funnel": db.funnel() if tab == "funnel" else []}
 
 
 @app.get("/")
@@ -393,15 +405,25 @@ def send(gig_id: int):
     result, detail = notify.send_gig(gig, config.load())
     if result != "sent":
         return act(f"NOT SENT: {detail}", refresh=False)
-    db.mark_sent(gig_id, int(time.time()))
+    db.mark_delivered(gig_id, int(time.time()))
     return act("SENT TO PHONE")
 
 
 @app.post("/gigs/{gig_id}/opened")
 def opened(gig_id: int):
     find(gig_id)
-    db.mark_sent(gig_id, int(time.time()))
-    return act()
+    db.mark_delivered(gig_id, int(time.time()))
+    return act("TAP I SENT IT WHEN YOU HAVE")
+
+
+@app.post("/gigs/{gig_id}/contacted")
+def contacted(gig_id: int, on: bool = Form(True)):
+    """The owner says the client got the message. Nothing else may count as contacted."""
+    find(gig_id)
+    if not on:
+        db.undo_sent(gig_id)
+        return act("BACK IN NEW")
+    return act("CLIENT CONTACTED" if db.mark_sent(gig_id, int(time.time())) else "THIS GIG WAS SKIPPED")
 
 
 @app.post("/gigs/{gig_id}/redo")
@@ -429,10 +451,12 @@ def skip(gig_id: int, reason: str = Form("OTHER")):
     return act("SKIPPED")
 
 
-@app.post("/gigs/{gig_id}/replied")
-def replied(gig_id: int):
-    gig = find(gig_id)
-    db.update(gig_id, only_if_status="sent", replied_at=None if gig["replied_at"] else int(time.time()))
+@app.post("/gigs/{gig_id}/stage/{stage}")
+def set_stage(gig_id: int, stage: str, on: bool = Form(True)):
+    find(gig_id)
+    if stage not in db.STAGES:
+        raise HTTPException(404)
+    db.set_stage(gig_id, stage, on, int(time.time()))
     return act()
 
 
@@ -481,7 +505,8 @@ EDITABLE = {
     "subs": ("sources.reddit", "subs", list), "queries": ("sources.freelancer", "queries", list),
     "max_bids": ("sources.freelancer", "max_bids", int),
     "keywords": ("filters", "keywords", list), "interval_minutes": ("scan", "interval_minutes", int),
-    "phone": ("dm", "phone", str), "daily_goal": ("dm", "daily_goal", int),
+    "daily_goal": ("dm", "daily_goal", int),
+    "intro_price_usd": ("offer", "intro_price_usd", int), "delivery_days": ("offer", "delivery_days", int),
     "screen_model": ("llm", "screen_model", str), "draft_model": ("llm", "draft_model", str),
     "monthly_budget_usd": ("llm", "monthly_budget_usd", float),
     "quiet_start": ("discord", "quiet_start", str), "quiet_end": ("discord", "quiet_end", str),

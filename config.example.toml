@@ -1,4 +1,4 @@
-# Copy to config.toml and put the real phone number there. Never commit config.toml.
+# Copy to config.toml and change it there. Never commit config.toml.
 
 [scan]
 interval_minutes = 30
@@ -7,19 +7,19 @@ timezone = "America/New_York"
 [filters]
 # A trailing * matches any word ending. Others match whole words only.
 keywords = ["python", "script*", "scrap*", "automat*", "data", "excel", "sheets", "api*", "ai", "llm*", "website*", "bug*", "raspberry", "java", "sql", "it support", "web dev*", "wordpress", "shopify", "developer*", "coding", "bot", "bots", "ffmpeg", "opencv"]
-min_hourly_usd = 15
+min_hourly_usd = 0          # only for Freelancer hourly projects
 
 [sources.reddit]            # also covers posts arriving through /api/paste
 enabled = true
 max_age_hours = 72          # feeder looks back 48, plus slack
 chain = ["rss", "api"]      # add "browser" to turn on option c (needs Playwright)
-subs = ["forhire", "hiring", "DevsForHire", "devjobs", "Programmers_forhire", "hireforgigs"]
+subs = ["forhire", "hiring", "DevsForHire", "devjobs", "Programmers_forhire", "hireforgigs", "slavelabour"]
 user_agent = "gigbot/1.0 (personal read only gig reader)"
 delay_min_seconds = 5
 delay_max_seconds = 10
 
 [sources.freelancer]
-enabled = true
+enabled = false             # their terms, section 33, bar automated access without written permission
 max_age_hours = 6
 max_bids = 25
 sweet_min_usd = 30
@@ -27,8 +27,16 @@ sweet_max_usd = 150
 queries = ["python", "web scraping", "excel automation", "data entry", "automation script", "api integration", "google sheets", "bot", "data cleaning", "website bug fix"]
 
 [dm]
-phone = "000 000 0000"      # real number goes in config.toml only, no dashes
-daily_goal = 2
+daily_goal = 2              # clients to contact
+
+[offer]                     # goes in every DM and bid. Claude never writes these itself
+intro_price_usd = 75
+delivery_days = 7
+
+[[portfolio]]               # the best match is linked in DMs, never in Freelancer bids. Blank url means unused
+name = "traffic simulation"
+url = ""
+fits = ["java", "data", "simulation"]
 
 [llm]
 screen_model = "claude-haiku-5-5"
